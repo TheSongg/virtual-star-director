@@ -73,6 +73,50 @@ cp -a skills/virtual-star-director/. ~/.claude/skills/virtual-star-director/
 
 也可以直接将 `skills/virtual-star-director/` 复制到目标项目的 `.claude/skills/virtual-star-director/`，作为项目级 Skill。安装后重新启动 Claude Code 或开启新会话。
 
+
+## 更新 Skill
+
+如果已经克隆过本仓库，无需重新安装。先进入本地仓库，拉取 `main` 分支的最新版本：
+
+```bash
+cd /path/to/virtual-star-director
+git pull --ff-only origin main
+```
+
+将 `/path/to/virtual-star-director` 替换为本地仓库实际路径。拉取完成后，根据安装位置将新版 Skill 文件复制到对应目录。
+
+### 更新 Codex 用户级 Skill
+
+```bash
+mkdir -p ~/.agents/skills/virtual-star-director
+cp -a /path/to/virtual-star-director/skills/virtual-star-director/. \
+  ~/.agents/skills/virtual-star-director/
+```
+
+### 更新 Claude Code 用户级 Skill
+
+```bash
+mkdir -p ~/.claude/skills/virtual-star-director
+cp -a /path/to/virtual-star-director/skills/virtual-star-director/. \
+  ~/.claude/skills/virtual-star-director/
+```
+
+### 更新项目级 Skill
+
+如果安装在某个项目中，将目标路径替换为该项目对应的 Skill 目录：
+
+- Codex：`.agents/skills/virtual-star-director/`
+- Claude Code：`.claude/skills/virtual-star-director/`
+
+例如，更新 Codex 项目级 Skill：
+
+```bash
+cp -a /path/to/virtual-star-director/skills/virtual-star-director/. \
+  /path/to/your-project/.agents/skills/virtual-star-director/
+```
+
+更新后，重新启动 Codex 或 Claude Code，或开启新会话，以加载最新版本。以上命令只更新 Skill 安装目录，不会删除本地仓库中的其他文件。
+
 ## 使用流程
 
 1. 激活 Skill 后先选择创作模式：世界巡回演唱会或 MV。
