@@ -94,6 +94,25 @@ def build_beats(seg, total):
     return "\n".join(lines)
 
 
+def validate_segment_duration(seg, seg_meta=None):
+    """Each generated clip/storyboard shot must be between 4 and 15 seconds."""
+    total = segment_duration(seg, seg_meta)
+    if not 4.0 <= total <= 15.0:
+        raise ValueError(
+            f"segment index={seg.get('index')} duration={total:.2f}s is outside "
+            "the allowed 4–15 second range"
+        )
+    if not seg.get("beats"):
+        raise ValueError(f"segment index={seg.get('index')} has no beats")
+    for beat_index, beat in enumerate(seg["beats"], start=1):
+        dur = float(beat.get("dur", 0))
+        if dur <= 0:
+            raise ValueError(
+                f"segment index={seg.get('index')} beat {beat_index} "
+                "must have a positive dur"
+            )
+
+
 def render(tpl, cast, seg, seg_meta, args):
     lead = cast["lead"]
     singer_id = f"<{lead['id']}>"
@@ -173,6 +192,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     for seg in beats:
         idx = int(seg["index"])
+        validate_segment_duration(seg, seg_meta.get(idx))
         text = render(tpl, cast, seg, seg_meta.get(idx), a)
         p = out_dir / f"{a.prefix}_{idx:02d}.txt"
         p.write_text(text, encoding="utf-8")
