@@ -192,7 +192,8 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     for seg in beats:
         idx = int(seg["index"])
-        validate_segment_duration(seg, seg_meta.get(idx))\n        text = render(tpl, cast, seg, seg_meta.get(idx), a)
+        validate_segment_duration(seg, seg_meta.get(idx))
+        text = render(tpl, cast, seg, seg_meta.get(idx), a)
         p = out_dir / f"{a.prefix}_{idx:02d}.txt"
         p.write_text(text, encoding="utf-8")
         beats_n = len(seg["beats"])
