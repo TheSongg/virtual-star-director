@@ -33,7 +33,7 @@ Linux/macOS 终端执行：
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse \
-  --branch feature/virtual-star-workflow \
+  --branch main \
   https://github.com/TheSongg/virtual-star-director.git
 
 cd virtual-star-director
@@ -61,7 +61,7 @@ cp -a /path/to/virtual-star-director/skills/virtual-star-director/. \
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse \
-  --branch feature/virtual-star-workflow \
+  --branch main \
   https://github.com/TheSongg/virtual-star-director.git
 
 cd virtual-star-director
