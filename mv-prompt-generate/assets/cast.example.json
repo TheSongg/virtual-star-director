@@ -1,0 +1,46 @@
+{
+  "lead": {
+    "id": "S1",
+    "role": "lead singer",
+    "position": "center stage",
+    "desc": "a young woman with long black wavy hair and thin wispy bangs, crimson lipstick, sharp winged eyeliner, long dangling silver earrings, layered silver necklaces (a short chain, a longer chain with a round black stone pendant, and one with a small silver cross pendant). She wears a black bandeau crop top embroidered with dark red roses and sequins, separate black sequined sheer off-shoulder sleeves that reach her wrists, a black leather belt with a square silver buckle and a hanging chain, a black sheer layered maxi skirt with a very high side slit, dark red rose embroidery near the hem and a long tulle train, a black leather thigh garter on her right thigh, and black platform lace-up knee-high boots. She holds a handheld microphone."
+  },
+  "band": [
+    {
+      "id": "S2",
+      "role": "guitarist, camera-left",
+      "position": "guitar camera-left",
+      "desc": "a young woman with long black twin-tails and straight full bangs, a black choker with a small silver cross, a black lace corset-style mini dress with thin shoulder straps, black lace long sleeves and a layered ruffled hem, black platform lace-up ankle boots with a chain detail. She plays a black electric guitar.",
+      "keep": "black twin-tails, black electric guitar, lips shut"
+    },
+    {
+      "id": "S3",
+      "role": "bassist, camera-right",
+      "position": "bass camera-right",
+      "desc": "a young woman with a black high ponytail tied with a purple hair tie, a silver-white lace-up front crop top with criss-cross lacing, silver necklaces, a purple-and-black oversized varsity jacket with a star patch worn off her shoulders, a black pleated mini skirt with a hanging purple strap and a thigh strap, purple-black lace-up platform knee-high boots. She plays a black bass guitar.",
+      "keep": "purple ponytail band, silver lace-up crop top, purple-black jacket, black bass, lips shut"
+    },
+    {
+      "id": "S4",
+      "role": "drummer, rear stage",
+      "position": "drums behind",
+      "desc": "a young woman with a short brown bob and bangs, big hoop earrings, silver chain necklaces, a yellow-and-black varsity jacket worn open over a plain black crop tank top, grey cargo pants with hanging straps, yellow-and-black sneakers, headphones resting around her neck. She holds two wooden drumsticks.",
+      "keep": "brown bob, yellow-black varsity jacket, headphones on neck, drumsticks, lips shut"
+    }
+  ],
+  "venue": {
+    "id": "S5",
+    "desc": "a dark arena stage — black truss grid overhead, cold blue-white beam fans from the truss, warm orange side wash from vertical light bars, thick haze drifting at stage level, and a very large LED wall behind reading as a dark abstract textured surface. The LED surface shows nothing readable: only abstract smoky texture and shallow colour gradients, never a crown logo, never any word, never any signage."
+  },
+  "references": {
+    "lead": "IMAGE 1 (lead singer sheet) defines <S1> ONLY: her face, hair, jewellery and wardrobe. Ignore and never copy its background: no purple neon crown, no graffiti wall, no \"DIVA / LEAD VOCALIST\" lettering, no keyboard, no drum kit, no stage floor from that sheet.",
+    "band": "IMAGE 2 (three-member sheet) defines <S2>, <S3> and <S4> ONLY: their faces, hair and wardrobe, and the instruments they hold. Ignore and never copy its pure white background, its flat lighting, its spacing, and every printed word on it — no \"NOVA\" on the bass, no \"NOVA\" on the cargo pants.",
+    "venue": "IMAGE 3 (stage photo) defines <S5> ONLY: truss, beam direction, colour temperature, haze density and the dark texture behind the performers. Ignore and never copy the giant screen lettering, the \"HIP-HOP\" graffiti word, the crown icon and the audience — no crowd faces, no phone screens, no raised arms.",
+    "storyboard": "The storyboard image is a 2x2 layout used ONLY as a shot plan: four panels are four shots, mapped to the time beats top-left, top-right, bottom-left, bottom-right. Never render its grid, border or collage."
+  },
+  "lighting": "Hard rock arena lighting with DJ-club strobe hits on the downbeat: cold blue-white beam fans from the truss, warm orange side wash, fast flash accents, thick stage haze. Background is the dark arena depth of IMAGE 3, defocused into bokeh, with the LED wall reading as abstract smoky texture only.",
+  "screen_object": "LED wall",
+  "subject_in_frame": "<S1>",
+  "first_frame": "a chest-up close-up of <S1>'s face with the handheld microphone at her lips",
+  "mic_law": true
+}
