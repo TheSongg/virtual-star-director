@@ -1,0 +1,46 @@
+{
+  "segments": [
+    {
+      "index": 3,
+      "duration": 11.98,
+      "type": "LEAD VOCAL SEGMENT",
+      "summary": "verse one: one continuous push on the lead singer's face, with a single guitar insert; band only appears as defocused shapes far behind.",
+      "vocals": true,
+      "first_frame": "a chest-up close-up of <S1>'s face with the handheld microphone at her lips",
+      "beats": [
+        {"dur": 3.0, "text": "Chest-up close-up of <S1> singing into the handheld microphone, locked frontal, very slow push in, shoulders bouncing on the beat, rose-embroidered bandeau and layered silver necklaces in frame."},
+        {"dur": 3.0, "text": "Continue the push to a tighter close-up built around her EYES and her cheekbone, hair swinging across her cheek, her lips at the lower edge and never filling the frame."},
+        {"dur": 3.0, "text": "<S1> sharp in a close-up as she sings, the drummer far behind reduced to a small fully defocused silhouette with lips shut; only <S1> in focus, blue-white beam fan behind her."},
+        {"dur": 2.98, "text": "still anchor close-up, subtle shoulder bounce, microphone head and her fingers at the bottom edge, warm orange side wash on her cheek."}
+      ]
+    },
+    {
+      "index": 4,
+      "duration": 10.87,
+      "type": "LEAD VOCAL SEGMENT",
+      "summary": "verse one continues on a side close-up drifting to frontal; one hard cut lands on her face with the guitarist far behind, fully defocused.",
+      "vocals": true,
+      "beats": [
+        {"dur": 2.72, "text": "Side chest-up close-up of <S1> singing, slow drift toward frontal, her free hand tracing a rhythmic gesture inside the frame."},
+        {"dur": 2.72, "text": "The drift lands frontal in a tight close-up built around her EYES and cheekbone, a strobe accent on the downbeat."},
+        {"dur": 2.71, "text": "<S1> sharp in a close-up as she sings, the guitarist far behind on the left as a small fully defocused silhouette with lips shut."},
+        {"dur": 2.72, "text": "profile chest-up close-up of <S1>, chin lifted, haze layers behind her, the microphone cable curve at the bottom edge."}
+      ]
+    },
+    {
+      "index": 18,
+      "duration": 11.17,
+      "type": "INSTRUMENTAL OUTRO SEGMENT",
+      "summary": "the vocal is over: the outro stays on her face while the arena lights die down, lips closed throughout.",
+      "vocals": false,
+      "soundscape": "Sparse arena ambience, single guitar tail and room reverb under a dying crowd.",
+      "music": "Instrumental outro, guitars pulling back, drums settling into silence.",
+      "beats": [
+        {"dur": 2.79, "text": "Front face close-up, lips softly closed and pressed together, microphone lowered to her chest unused, warm side light on her cheek, matte dry skin."},
+        {"dur": 2.79, "text": "Side face close-up, lips closed, one cold blue rim light tracing her jawline, deep dark bokeh behind her."},
+        {"dur": 2.79, "text": "Front face close-up that already fills the frame, lips closed, eyes level with the lens, faint rim light on her hair."},
+        {"dur": 2.80, "text": "Low-angle face close-up, lips closed, calm quiet breathing, the microphone hanging low, a few faint bokeh pinpoints behind her."}
+      ]
+    }
+  ]
+}
