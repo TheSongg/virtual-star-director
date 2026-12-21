@@ -1,6 +1,6 @@
 # Virtual Star Director｜虚拟明星导演
 
-一个面向 AI 虚拟明星音乐视频创作的 Claude Agent Skill。输入歌词与人物/场景参考图，输出可执行的逐镜头分镜和图片、视频生成提示词。
+一个面向 AI 虚拟明星音乐视频创作的 Agent Skill，兼容 OpenAI Codex 和 Claude Code。输入歌词与人物/场景参考图，输出可执行的逐镜头分镜和图片、视频生成提示词。
 
 ## Skill 能力
 
@@ -23,7 +23,39 @@
 
 ## 安装
 
-### Claude Code（推荐）
+### OpenAI Codex（推荐）
+
+Codex 支持用户级和项目级 Skill。将 Skill 目录放入对应的 `.agents/skills/` 即可被发现。
+
+**方式一：安装到当前用户（所有项目可用）**
+
+Linux/macOS 终端执行：
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse \
+  --branch feature/virtual-star-workflow \
+  https://github.com/TheSongg/virtual-star-director.git
+
+cd virtual-star-director
+git sparse-checkout set skills/virtual-star-director
+
+mkdir -p ~/.agents/skills/virtual-star-director
+cp -a skills/virtual-star-director/. ~/.agents/skills/virtual-star-director/
+```
+
+**方式二：安装到指定项目（仅该项目可用）**
+
+在目标项目的根目录执行，将 `/path/to/virtual-star-director` 替换为本仓库的本地路径：
+
+```bash
+mkdir -p .agents/skills/virtual-star-director
+cp -a /path/to/virtual-star-director/skills/virtual-star-director/. \
+  .agents/skills/virtual-star-director/
+```
+
+安装后，在 Codex CLI 或 IDE 扩展中输入 `/skills` 查看可用技能，也可以在任务中通过 `$virtual-star-director` 显式调用。Codex 通常会自动发现技能；如果列表未更新，请重启 Codex。
+
+### Claude Code
 
 在 Linux/macOS 终端执行：
 
@@ -39,17 +71,7 @@ mkdir -p ~/.claude/skills/virtual-star-director
 cp -a skills/virtual-star-director/. ~/.claude/skills/virtual-star-director/
 ```
 
-也可以直接将 `skills/virtual-star-director/` 复制到目标项目的 `.claude/skills/virtual-star-director/`，作为项目级 Skill。
-
-安装后重新启动 Claude Code 或开启新会话。可通过“使用 Virtual Star Director 技能”触发。
-
-### Claude 网页版
-
-1. 下载本仓库对应分支的 ZIP：
-   [下载 Skill 源码 ZIP](https://github.com/TheSongg/virtual-star-director/archive/refs/heads/feature/virtual-star-workflow.zip)
-2. 解压后，进入 `skills/virtual-star-director/`。
-3. 将该目录单独压缩为 ZIP，确保 ZIP 内第一层就是 `virtual-star-director/`，其下直接包含 `SKILL.md`、`references/`、`scripts/` 和 `assets/`。
-4. 在 Claude 的 Skills/Plugins 管理界面上传该 ZIP，并按界面提示启用 Skill。
+也可以直接将 `skills/virtual-star-director/` 复制到目标项目的 `.claude/skills/virtual-star-director/`，作为项目级 Skill。安装后重新启动 Claude Code 或开启新会话。
 
 ## 使用流程
 
