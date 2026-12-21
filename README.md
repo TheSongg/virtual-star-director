@@ -29,11 +29,11 @@
 
 ## H3 提示词导出脚本
 
-导演流程完成并确认分镜后，可将分镜整理为 cast/beats JSON，再执行：
+世界巡回演唱会模式完成并确认分镜后，可将分镜整理为 cast/beats JSON，再使用当前 MiniMax H3 演唱会模板导出：
 
 ```bash
 python mv-prompt-generate/scripts/gen_mv_prompts.py \
   --cast cast.json --beats beats.json --out ./prompts
 ```
 
-脚本现在会校验每个生成片段的时长必须在 4–15 秒之间。脚本是提示词导出工具，不负责理解歌词或自动创作分镜。
+脚本现在会校验每个生成片段的时长必须在 4–15 秒之间。它目前仍使用演唱会导出模板，不负责理解歌词或自动创作分镜；MV 故事模式的逐镜提示词由 Skill 直接生成，后续可再增加独立的故事 MV 导出模板。
