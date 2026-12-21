@@ -13,7 +13,7 @@
 beats.json 里每段写自己的 `duration`，跑脚本时带接力参数：
 
 ```bash
-python scripts/gen_mv_prompts.py --cast assets/cast.example.json \
+python scripts/gen_mv_prompts.py --cast cast.json \
   --beats beats_relay.json --out ../prompts/relay --prefix relay \
   --relay-part 2 --relay-total 4
 ```
