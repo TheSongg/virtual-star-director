@@ -1,0 +1,35 @@
+subject_definitions:
+<S1> is the lead singer, {{LEAD_POSITION}}: {{LEAD_DESC}}
+{{BAND_DEFS}}
+<S5> is the venue and lighting only: {{VENUE_DESC}}
+
+summary:
+[{{SEG_TYPE}}] {{SEG_SUMMARY}}
+
+reference_usage:
+{{REFERENCE_RULES}}
+
+retention_analysis:
+{{RETENTION_LINES}}
+
+band_locking:
+CRITICAL: {{SINGER_ID}} is the only person whose lips move; she sings in sync with the music. {{BAND_IDS}} keep their lips completely shut and only play their instruments. Positions never change: {{POSITION_MAP}}. Nobody else sings, mouths lyrics, or opens a mouth. One main subject per shot: if a second member is inside the frame, they are far behind, fully out of focus, features unreadable, lips shut.
+{{NO_VOCAL_BLOCK}}
+{{CONTINUITY}}
+detailed_description:
+{{LIGHTING_NOTE}}
+NO TEXT LAW: no on-screen text, subtitles, captions, signs, logos, graffiti, brand marks or lettering appear anywhere — not on the {{SCREEN_OBJECT}}, not on instruments, not on clothing, not on the drum kit. Instruments are clean and bare; nothing is printed on the drumhead.
+NO EMPTY FRAME: every single frame of this segment contains {{SUBJECT_IN_FRAME}}. There is no empty frame, no light-only shot, no empty stage insert and no blank cut: nothing can ever appear out of an empty frame.
+Coverage stays in close-up and close-up territory: tight faces, close detail around the eyes and cheekbone, and instrument inserts. Every shot is built around a single person. When two people must share the frame, one is near and sharp, the other is far and fully defocused, features unreadable.
+{{STORYBOARD_LINE}}
+STRICT FRAMING RULES: the very first frame is already {{FIRST_FRAME_FRAMING}}, never the stage and never a full body. There is NO establishing shot, NO wide shot, NO full-stage shot, NO full-body shot and NO medium shot anywhere in this segment, and the camera never pulls back to reveal the stage. The frame never loosens past her collarbone. No face, no phone and no raised arm of any audience member is ever visible: the arena depth stays a blurred dark bokeh field. Each shot contains exactly ONE person; never frame two or more band members together. ANATOMY: at most one hand appears in any instrument shot; that hand has exactly five fingers with correct joints and one thumb; a guitar or bass neck is perfectly straight and rigid, never bent; the fretboard hand never appears at the same time as the plucking hand.
+SKIN AND MOUTH: her forehead and skin stay matte and dry — no sweat beads, no water droplets, no wet strands stuck to her forehead or temples, no oily highlight. Her lips are never the subject of a shot: no mouth macro, no lips filling the frame, no chin-to-nose crop.
+{{MIC_LAW}}
+{{BEATS}}
+CLOSE-UP LAW: every shot is a close-up or an extreme close-up of ONE single member; NO medium shot, NO medium-wide shot, NO full-body shot, NO stage-wide framing at any moment, and the camera never pulls back. Any second person stays far behind, fully out of focus, a blurred silhouette only, lips completely shut.
+
+overall_soundscape:
+{{SOUNDSCAPE}}
+
+non_diegetic_music:
+{{MUSIC_NOTE}}
