@@ -111,7 +111,7 @@ def overlap_prompt_instruction(shot: dict[str, Any], index: int,
             "This is exactly the same source-time interval as the previous clip's outgoing overlap. "
             "Continue the same action and audio phase. This is a shared generation handle, not a trim command. "
             "ComfyUI controls the final retained range through its edit_start_frame and edit_frames settings; "
-            "do not assume that exactly 12 frames will be removed."
+            "this overlap note does not specify the crop."
         )
     else:
         lines.append("There is no incoming overlap; this first clip begins at source frame 0.")
@@ -124,7 +124,7 @@ def overlap_prompt_instruction(shot: dict[str, Any], index: int,
             "The next clip must begin at this exact source frame interval. Preserve the same pose, "
             "action phase, gaze, prop state, environment, lighting, camera direction and audio phase. "
             "Keep this shared generation handle available. ComfyUI controls the final retained range through "
-            "its edit_start_frame and edit_frames settings; this prompt does not prescribe a trim count."
+            "its edit_start_frame and edit_frames settings; this prompt does not specify the crop."
         )
     else:
         lines.append(
@@ -357,7 +357,7 @@ def main() -> int:
     shot_dir = project_dir / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
 
-    comfyui_edit_control = {
+    comfyui_handoff = {
         "owner": "ComfyUI",
         "controller": "ComfyUI-H3-LongVideo / H3LVUnified",
         "fps": FPS_DEFAULT,
@@ -384,8 +384,8 @@ def main() -> int:
             for shot in shots
         ],
     }
-    (project_dir / "comfyui_edit_control.json").write_text(
-        json.dumps(comfyui_edit_control, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    (project_dir / "comfyui_handoff.json").write_text(
+        json.dumps(comfyui_handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (project_dir / "project_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -461,7 +461,7 @@ def main() -> int:
         f"- Frame rate: {fps} fps (fixed)",
         f"- Adjacent-shot shared overlap reference: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)",
         "- Final edit ranges, trim counts, retained frames, and final assembly: controlled by ComfyUI.",
-        "- ComfyUI edit-control handoff: comfyui_edit_control.json",
+        "- ComfyUI handoff: comfyui_handoff.json",
         f"- Generated source coverage: {generated_output_frames / fps:.3f}s",
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
@@ -480,7 +480,7 @@ def main() -> int:
     print(f"Shot documents: {len(shots)}")
     print(f"Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)")
     print(f"Generated source coverage: {generated_output_frames / fps:.3f}s")
-    print(f"ComfyUI edit-control handoff: {project_dir / 'comfyui_edit_control.json'}")
+    print(f"ComfyUI handoff: {project_dir / 'comfyui_handoff.json'}")
     print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
     return 0
 
