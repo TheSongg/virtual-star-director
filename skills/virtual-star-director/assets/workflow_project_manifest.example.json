@@ -1,6 +1,7 @@
 {
   "project_name": "My Music Video",
   "fps": 24,
+  "audio_duration": "00:12.000",
   "images": [
     {
       "id": "performer-reference-01",
@@ -35,7 +36,7 @@
     },
     {
       "id": "S02",
-      "start": "00:06.000",
+      "start": "00:06.083",
       "end": "00:12.000",
       "prompt": "Write the complete English video-generation prompt for shot 2 here."
     }
