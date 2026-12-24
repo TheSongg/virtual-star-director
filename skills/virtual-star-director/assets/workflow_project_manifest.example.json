@@ -1,0 +1,37 @@
+{
+  "project_name": "My Music Video",
+  "fps": 24,
+  "images": [
+    {
+      "id": "performer-reference-01",
+      "file": "minimax_h3_timeline_director/performer-reference.png",
+      "name": "performer-reference.png",
+      "width": 1024,
+      "height": 1024
+    }
+  ],
+  "audios": [
+    {
+      "id": "song-vocal-01",
+      "file": "minimax_h3_timeline_director/song-vocal.mp3",
+      "name": "song-vocal.mp3",
+      "duration": 12.0,
+      "trimStart": 0,
+      "audioMode": "reference"
+    }
+  ],
+  "shots": [
+    {
+      "id": "S01",
+      "start": "00:00.000",
+      "end": "00:06.000",
+      "prompt": "Write the complete English video-generation prompt for shot 1 here."
+    },
+    {
+      "id": "S02",
+      "start": "00:06.000",
+      "end": "00:12.000",
+      "prompt": "Write the complete English video-generation prompt for shot 2 here."
+    }
+  ]
+}
