@@ -12,7 +12,8 @@
 
 ## 核心规则
 
-- 每个分镜 **4–15 秒**，建议 6–10 秒。
+- 每个生成分镜 **4–15 秒（含重叠区）**，相邻分镜必须重叠 **0.5 秒 / 12 帧**。
+- 全项目帧率固定 **24 FPS**；合并时保留首镜完整画面，后续每镜精确裁掉开头 12 帧，不做交叉淡化或变速。
 - 首镜 S01 必须是中景或近景，不得以远景、空镜开场。
 - 每镜标注“是否演唱：是/否”；演唱镜头匹配歌词和口型。
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
@@ -115,7 +116,21 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
-脚本会生成独立项目目录，包含完整 `workflow.json`、项目清单和逐镜文档。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID。脚本会检查镜头时长、时间码连续性及每段素材数量限制；默认不覆盖已有项目，需覆盖时显式添加 `--force`。
+脚本会生成独立项目目录，包含完整 `workflow.json`、项目清单、逐镜文档和 `merge_plan.json`。时间码必须按 24 FPS 帧边界填写；相邻分镜生成区间严格重叠 12 帧（0.5 秒），脚本会校验重叠长度、镜头时长和每段素材数量。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。
+
+### 重叠分镜合并
+
+生成完成后，将各分镜 MP4 按 manifest 顺序准备好。合并脚本会检查每段视频确实为 24 FPS 且帧数与计划一致，保留 S01 全部帧，并从 S02 及后续分镜开头各裁掉 12 帧，再直接拼接。可选地将整首歌曲音频从 00:00 只 mux 一次：
+
+```bash
+python skills/virtual-star-director/scripts/merge_overlapped_shots.py \\
+  --plan ./projects/<project>/merge_plan.json \\
+  --clips ./renders/S01.mp4 ./renders/S02.mp4 ./renders/S03.mp4 \\
+  --audio ./song.wav \\
+  --output ./final.mp4
+```
+
+脚本依赖 FFmpeg/FFprobe。输出不做淡化、变速或重复帧保留，最终帧数和时长由 `merge_plan.json` 严格限定。
 
 ## 项目结构
 
@@ -136,7 +151,8 @@ skills/virtual-star-director/
 │   └── prompt-standards/
 └── scripts/
     ├── gen_mv_prompts.py
-    └── build_h3_workflow.py
+    ├── build_h3_workflow.py
+    └── merge_overlapped_shots.py
 ```
 
 `scripts/gen_mv_prompts.py` 仍是旧版数据结构工具，尚未迁移 Ref2VA；为防止生成不完整提示词，当前会对未填充占位符报错，不应用于导出新模板。请使用 Skill 的逐镜提示词流程。
