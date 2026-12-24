@@ -231,13 +231,15 @@ def main() -> int:
         start = shot["startFrame"] / fps
         end = shot["endFrame"] / fps
         duration = shot["duration"]
+        image_by_id = {asset["id"]: asset for asset in images}
+        audio_by_id = {asset["id"]: asset for asset in audios}
         image_map = [
-            f"- <Picture {i}>: {asset['id']} ({asset.get('name') or asset['file']})"
-            for i, asset in enumerate(images, start=1) if asset["id"] in shot["images"]
+            f"- <Picture {i}>: {asset_id} ({image_by_id[asset_id].get('name') or image_by_id[asset_id]['file']})"
+            for i, asset_id in enumerate(shot["images"], start=1)
         ]
         audio_map = [
-            f"- <Audio {i}>: {asset['id']} ({asset.get('name') or asset['file']})"
-            for i, asset in enumerate(audios, start=1) if asset["id"] in shot["audios"]
+            f"- <Audio {i}>: {asset_id} ({audio_by_id[asset_id].get('name') or audio_by_id[asset_id]['file']})"
+            for i, asset_id in enumerate(shot["audios"], start=1)
         ]
         doc = (
             f"# {shot['id']}\n\n"
