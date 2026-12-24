@@ -92,7 +92,7 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             start_frame = int(raw["startFrame"])
             end_frame = int(raw["endFrame"])
         else:
-            start_sec = seconds(raw["start"]) if "start" in raw else previous_end / fps
+            start_sec = seconds(raw["start"]) if "start" in raw else (0 if index == 1 else (previous_end - OVERLAP_FRAMES) / fps)
             if "end" in raw:
                 end_sec = seconds(raw["end"])
             elif "duration" in raw:
@@ -195,8 +195,6 @@ def main() -> int:
 
     images = normalize_assets(manifest.get("images", []), "images")
     audios = normalize_assets(manifest.get("audios", []), "audios")
-    if fps != FPS_DEFAULT:
-        raise ValueError(f"Frame rate is fixed at {FPS_DEFAULT} fps; received {fps}.")
     shots = normalize_shots(manifest.get("shots"), fps,
                             [x["id"] for x in images], [x["id"] for x in audios])
     expected_output_frames = shots[-1]["endFrame"] - OVERLAP_FRAMES * (len(shots) - 1)
@@ -272,7 +270,7 @@ def main() -> int:
         ],
     }
     (project_dir / "merge_plan.json").write_text(
-        json.dumps(merge_plan, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(merge_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (project_dir / "workflow.json").write_text(
         json.dumps(workflow, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
