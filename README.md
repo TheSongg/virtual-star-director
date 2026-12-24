@@ -170,3 +170,16 @@ python scripts/gen_mv_prompts.py \
 ## 版本与目录约定
 
 本仓库采用标准 Agent Skill 包布局：每个 Skill 使用独立目录，且 `SKILL.md` 必须位于该目录根部。安装时复制整个 `skills/virtual-star-director/` 目录，不要只复制 `SKILL.md`。
+
+
+## Mode-specific English prompt standards
+
+Each creative mode uses a dedicated prompt-generation specification; the three modes must not share a generic prompt template with only scene wording swapped. **All image-generation and video-generation prompts are English-only**, including section labels, subject definitions, shot descriptions, camera instructions, audio-sync instructions, and negative constraints. User interaction and creative discussion remain Chinese by default. Chinese lyrics and scene directions are interpreted first, then expressed as natural, precise English prompt instructions; source lyrics may remain in their original language when explicitly required for audio alignment.
+
+Dedicated standards:
+
+- [World Tour Concert](skills/virtual-star-director/references/prompt-standards/world-tour-concert.md)
+- [Music Video / One Song One Story](skills/virtual-star-director/references/prompt-standards/music-video.md)
+- [Emotional Vocal Performance](skills/virtual-star-director/references/prompt-standards/emotional-vocal-performance.md)
+
+The selected mode's specification governs directing logic, shot construction, performance, camera language, environment, and negative constraints. Shared hard rules remain in `references/hard-rules.md`.
