@@ -57,12 +57,15 @@ def normalize_assets(raw_assets: Any, kind: str) -> list[dict[str, Any]]:
         file_path = str(asset.get("file") or "").strip()
         if not file_path:
             raise ValueError(f"{kind}[{index - 1}] is missing 'file'. Use a path relative to ComfyUI/input.")
+        normalized_path = file_path.replace("\\", "/")
+        if normalized_path.startswith("/") or re.match(r"^[A-Za-z]:", normalized_path) or ".." in Path(normalized_path).parts:
+            raise ValueError(f"{kind}[{index - 1}] file must be a safe path relative to ComfyUI/input.")
         if asset_id in seen:
             raise ValueError(f"Duplicate {kind} asset id: {asset_id}")
         seen.add(asset_id)
         asset["id"] = asset_id
         asset.setdefault("name", Path(file_path).name)
-        asset["file"] = file_path.replace("\\", "/")
+        asset["file"] = normalized_path
         normalized.append(asset)
     return normalized
 
@@ -77,6 +80,8 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         if not isinstance(raw, dict):
             raise ValueError(f"shots[{index - 1}] must be an object.")
         shot_id = str(raw.get("id") or f"S{index:02d}")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", shot_id):
+            raise ValueError(f"Invalid shot id {shot_id!r}; use letters, numbers, underscores, or hyphens.")
         prompt = str(raw.get("prompt") or raw.get("final_prompt") or "").strip()
         if not prompt:
             raise ValueError(f"{shot_id} has no final prompt.")
