@@ -473,7 +473,9 @@ For concise director-script mode, the director notes may remain Chinese, because
 
 ## 10. Automatic ComfyUI H3 project packaging and workflow export
 
-After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow using templates bundled inside this Skill directory at `assets/templates/`. The standard `mv.json` template is the default; the separate `mv_low_vram.json` template is an optional low-memory variant. Both use a TimelinePlanner output resolution of 1088 × 1920. The low-memory variant uses `MiniMaxH3FiniteSegmentVideoSampler` and writes the assembled VIDEO output directly, while leaving the standard template untouched. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
+After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder using the templates bundled inside this Skill at `assets/templates/`. The standard `mv.json` template is the default; `mv_low_vram.json` is the optional low-memory variant. Both use 1088 × 1920 and 24 FPS. Preserve the selected template's graph nodes, links, models, samplers and LoRAs.
+
+**Critical architecture:** H3 native continuation overlap is constrained by its latent frame grid and cannot directly implement the required 12-frame overlap. Therefore, do not export all shots into one TimelineDirector multi-segment continuation workflow. Export **one independent ComfyUI workflow per storyboard shot**, render each clip separately, then use the bundled merge script to trim 12 duplicate opening frames from every clip after S01 and concatenate the result.
 
 ### Required output structure
 
@@ -484,47 +486,73 @@ projects/
 └── <project-slug>/
     ├── README.md
     ├── project_manifest.json
-    ├── workflow.json
-    └── shots/
-        ├── S01.md
-        ├── S02.md
-        └── ...
+    ├── merge_plan.json
+    ├── workflow.json                 # S01 shortcut only
+    ├── workflows/
+    │   ├── S01.json
+    │   ├── S02.json
+    │   └── ...
+    ├── shots/
+    │   ├── S01.md
+    │   ├── S02.md
+    │   └── ...
+    └── scripts/
+        └── merge_overlapped_shots.py
 ```
 
-- `workflow.json` is the final ComfyUI workflow. Preserve all graph nodes, links, model selections, sampler settings, LoRAs, and other workflow configuration from the selected bundled template; only update the MiniMax H3 TimelinePlanner timeline data and its corresponding duration fields.
-- Each `shots/Sxx.md` stores the approved final prompt for that shot, in playback order, together with its time range, duration, associated media-label mapping, and any additional storyboard fields supplied for that shot (for example lyrics, singing status, action, emotion, camera design, and image prompt).
-- `project_manifest.json` records the project name, media metadata, shot prompts, and time ranges used to build the workflow.
-- `README.md` summarizes the project duration, shot count, media count, and workflow location.
+- Each `workflows/Sxx.json` is an independent ComfyUI workflow for exactly one shot. Its generation selection starts at zero; the source-audio offset is applied to the associated audio asset's `trimStart`.
+- `workflow.json` is only a convenience copy of `workflows/S01.json`, not a combined full-song workflow.
+- Each `shots/Sxx.md` records the source-audio start, H3-aligned generated duration/frame count, incoming/outgoing overlap handles, workflow path, media mapping and approved prompt.
+- `project_manifest.json` records the project, source media and requested shot time ranges.
+- `merge_plan.json` records each rendered clip's expected frame count, exact head/tail trims and final output frame count.
+- `scripts/merge_overlapped_shots.py` is copied into the generated project so the project can be merged without referring back to the repository.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
 
 ### Manifest and media association
 
 Use `assets/workflow_project_manifest.example.json` as the input schema. The manifest contains:
-- `project_name` and `fps` (the current H3 template uses 24 fps).
-- `images` and `audios`: the complete media metadata returned by the TimelineDirector upload library. Preserve each asset's stable `id`, ComfyUI-input-relative `file` path, display `name`, and available dimensions/duration/audio settings.
-- `shots`: one item per approved storyboard shot, in exact playback order. Each item contains `id`, `start`, `end` (or `duration`), and the complete final English video-generation `prompt`. Additional storyboard fields such as lyrics, singing status, action, emotion, camera design, image prompt, and director notes are preserved in the corresponding shot document.
 
-By default, every image and every audio asset supplied at project start is assigned to every shot. The builder writes all media metadata to the top-level timeline `images` and `audios` arrays, then writes each segment's ordered media ID arrays to `segments[].images` and `segments[].audios`. These per-segment arrays must contain stable asset IDs, not filenames, object copies, or numeric indexes. This is required by TimelineDirector's media filtering and reference-label ordering.
+- `project_name`, `fps` (must be 24), and mandatory `audio_duration` (the confirmed full-song duration).
+- `images` and `audios`: exact TimelineDirector upload metadata. Preserve stable `id`, ComfyUI-input-relative `file`, display `name`, dimensions/duration and audio settings.
+- `shots`: one item per approved storyboard shot, in playback order. Each item contains `id`, source-audio `start`, requested `end` or `duration`, and the complete final English video-generation `prompt`. Optional `image_ids` and `audio_ids` select assets for that shot; omitted fields mean all supplied assets, explicit empty arrays mean none.
 
-If a particular shot intentionally uses only a subset, set `image_ids` and/or `audio_ids` on that shot in the manifest. Omitted fields mean “use all supplied assets”; an explicit empty array means “use none for this shot.” Keep each segment within TimelineDirector's current limits of 9 images and 3 audios. If the project supplies more than those limits and all assets cannot fit in one segment, report the limit and require explicit per-shot subsets rather than silently dropping media.
+Every shot's requested generation length is rounded **up** to a valid H3 frame count of `5 + 17*n`. Within the 4–15 second project limit, valid generated lengths are 107–345 frames (approximately 4.458–14.375 seconds). The builder records the actual H3-aligned duration. The first shot starts at source frame 0; every later shot must start exactly 12 frames before the previous shot's actual generated end. The final shot is extended to cover `audio_duration`, then its excess tail is trimmed during final merge.
 
-All `file` paths must be safe paths relative to the ComfyUI `input/` directory, and the corresponding files must already exist there. Do not invent upload IDs, filenames, dimensions, durations, or file paths. Use the exact metadata produced when the user uploads the original references. The current builder references those files; it does not duplicate or move the media files.
+All `file` paths must be safe paths relative to ComfyUI's `input/` directory, and the corresponding files must already exist there. Do not invent upload IDs, filenames, dimensions, durations or paths. The builder references existing media; it does not move the original media.
 
-### Workflow mapping rules
+### Per-shot workflow mapping
 
-1. Use `assets/templates/mv.json` as the default base workflow, or `assets/templates/mv_low_vram.json` when low-VRAM mode is selected. Locate the node whose type is `MiniMaxH3TimelinePlanner`; do not hardcode a replacement graph.
-2. Parse the JSON string in that node's `widgets_values[3]` as the TimelineDirector timeline object.
-3. Set `segmentConfig.count` to the exact number of approved shots, `mode` to `timeline`, and `activeIndex` to `0`.
-4. Create exactly one `segmentConfig.segments[]` item per storyboard shot. Preserve shot order and write the complete final prompt into that segment's `prompt`.
-5. Convert shot timecodes to 24-fps frame positions. Use exclusive `endFrame` values, require the first shot to start at frame 0, and require all shots to be contiguous with no accidental gaps or overlaps. Each shot must remain within the global 4–15 second duration rule.
-6. Assign image/audio IDs to each segment according to the manifest policy above. The segment's media ID order defines the order of `<Picture N>` and `<Audio N>` labels for that segment.
-7. Clear `globalPrompt` when per-segment prompts are populated. Every segment must have a non-empty final prompt.
-8. Set the timeline `selection` and planner `generation_seconds` to the first shot's start and duration. Keep the named widget values and serialized `widgets_values[3]` timeline data synchronized.
-9. Serialize the complete ComfyUI graph as `workflow.json`; do not export only the nested timeline object.
+1. Use `assets/templates/mv.json` by default, or `assets/templates/mv_low_vram.json` for low-VRAM mode. Locate `MiniMaxH3TimelinePlanner`; do not construct an unrelated graph.
+2. Deep-copy the selected template once per storyboard shot.
+3. Set the shot prompt as the planner's `globalPrompt`, and set the generation duration to the H3-aligned clip duration.
+4. Set the generation selection to start at `0`; offset the shot's source audio by adding its absolute source start time to each selected audio asset's `trimStart`. Set the audio reference duration to the generated clip duration.
+5. Set the planner's segment configuration to the unsegmented single-window mode (`count: 0`, empty `segments`) so that the workflow generates one independent clip. Do not insert 12-frame overlaps into the native TimelineDirector segment list.
+6. Preserve the selected shot's image/audio IDs and stable order. Keep the full graph and named widget values synchronized.
+7. Write each workflow to `workflows/Sxx.json`; write S01 again to the root `workflow.json` convenience path.
+
+### Overlap merge plan
+
+- Keep all frames from S01.
+- For each subsequent clip, remove exactly 12 leading frames (0.5 seconds at 24 FPS).
+- For the final clip, additionally remove the number of trailing frames recorded in `merge_plan.json` so the finished video matches `round(audio_duration * 24)` frames exactly.
+- Concatenate in storyboard order. Do not crossfade, interpolate, duplicate frames or change playback speed.
+- Mux the full original song audio once from 00:00; do not concatenate each shot's generated audio track.
+
+Run the merge command from the generated project directory after rendering the MP4 clips:
+
+```bash
+python scripts/merge_overlapped_shots.py \
+  --plan merge_plan.json \
+  --clips <S01.mp4> <S02.mp4> <S03.mp4> \
+  --audio <full-song-audio.wav> \
+  --output final.mp4
+```
+
+The helper requires FFmpeg and FFprobe. It verifies every rendered clip is constant 24 FPS and has exactly the H3-aligned frame count recorded in the plan. It also verifies the final merged frame count and frame rate.
 
 ### Build command
 
-After preparing the manifest from the approved storyboard and the actual uploaded media metadata, run:
+After preparing the manifest from the approved storyboard and actual uploaded media metadata, run:
 
 ```bash
 python skills/virtual-star-director/scripts/build_h3_workflow.py \
@@ -532,16 +560,17 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
   --out-root ./projects
 ```
 
-The standard bundled template is selected automatically. To select the bundled low-memory template, use `--template low-vram`. A custom template can still be supplied with `--template /path/to/custom.json`. Use `--force` only when the user explicitly requests replacing an existing project folder.
+The standard template is selected automatically. Use `--template low-vram` for the low-VRAM template, or `--template /path/to/custom.json` for a custom graph. Use `--force` only when the user explicitly requests replacing an existing project folder.
 
 ### Mandatory validation before delivery
 
-- The output directory contains one README, one manifest, one full workflow.json, and one Markdown document per shot.
-- The number of shot documents, manifest shots, and TimelineDirector segments is identical.
-- Segment prompts exactly match the approved final prompts and remain in storyboard order.
-- Every segment has valid, contiguous frame boundaries and a 4–15 second duration.
-- All initially supplied image/audio assets are present in the top-level timeline and associated by stable IDs with every segment by default.
-- Every associated media ID exists in the corresponding top-level asset array; no missing or duplicate IDs.
-- All referenced media files exist under ComfyUI/input at the exact relative paths in the manifest.
-- The ComfyUI graph's nodes and links are preserved from mv.json.
-- The final prompts remain English-only, except exact source-language lyrics explicitly retained as audio-alignment references.
+- The manifest includes the confirmed `audio_duration` and fixed `fps: 24`.
+- There is exactly one independent workflow and one shot document per storyboard shot.
+- Every generated clip uses a valid H3 frame count and remains within the 4–15 second project limit.
+- S01 begins at source frame 0; every subsequent source start is exactly 12 frames before the previous generated end.
+- Every workflow contains only its own shot prompt and its own selected media references.
+- The merge plan trims 12 frames from the head of every shot after S01 and trims only the required excess tail from the final shot.
+- The sum of kept frames equals `round(audio_duration * 24)`.
+- All referenced media IDs exist, and all media paths are safe ComfyUI-input-relative paths.
+- The graph nodes, links, model choices, samplers and LoRAs remain unchanged from the selected template.
+- The final merged video is verified as constant 24 FPS and exact target frame count.
