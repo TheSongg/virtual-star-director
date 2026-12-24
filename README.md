@@ -183,3 +183,39 @@ Dedicated standards:
 - [Emotional Vocal Performance](skills/virtual-star-director/references/prompt-standards/emotional-vocal-performance.md)
 
 The selected mode's specification governs directing logic, shot construction, performance, camera language, environment, and negative constraints. Shared hard rules remain in `references/hard-rules.md`.
+
+
+## Automatic H3 workflow export
+
+After the storyboard is finalized, the Skill can package each music-video project into its own directory containing every shot document and a complete ComfyUI workflow:
+
+```text
+projects/<project-slug>/
+├── README.md
+├── project_manifest.json
+├── workflow.json
+└── shots/
+    ├── S01.md
+    ├── S02.md
+    └── ...
+```
+
+The builder uses the root `mv.json` as the ComfyUI graph template. It preserves the nodes, links, model settings, sampler configuration, and LoRAs, then writes each final shot prompt into the matching MiniMaxH3TimelinePlanner segment in order.
+
+### Generate a project
+
+1. Prepare a manifest using [workflow_project_manifest.example.json](skills/virtual-star-director/assets/workflow_project_manifest.example.json).
+2. Include the exact media metadata from the TimelineDirector upload library. Media file paths must be relative to ComfyUI/input and point to files that already exist there.
+3. Add one shot entry per approved storyboard shot, including its final English prompt and continuous start/end timecodes.
+4. Run:
+
+```bash
+python skills/virtual-star-director/scripts/build_h3_workflow.py \
+  --manifest project_manifest.json \
+  --out-root ./projects
+```
+
+By default, all images and audio supplied at project start are associated with every shot. A shot may override this by specifying `image_ids` or `audio_ids`; omitted means all media, while an explicit empty array means none. TimelineDirector currently allows up to 9 images and 3 audio references per segment. The builder validates this limit, timecode continuity, and the 4–15 second shot duration rule.
+
+The generated workflow is a full ComfyUI graph, not just the nested timeline JSON. Each shot's final prompt is also saved as `shots/Sxx.md`. Existing project folders are not overwritten unless `--force` is explicitly supplied.
+
