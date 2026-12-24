@@ -139,4 +139,6 @@ skills/virtual-star-director/
     └── build_h3_workflow.py
 ```
 
+`scripts/gen_mv_prompts.py` 仍是旧版数据结构工具，尚未迁移 Ref2VA；为防止生成不完整提示词，当前会对未填充占位符报错，不应用于导出新模板。请使用 Skill 的逐镜提示词流程。
+
 具体交互流程、各模式提示词规范和硬性约束以 `SKILL.md` 及其 references 为准。安装时请复制整个 `skills/virtual-star-director/` 目录，不要只复制 `SKILL.md`。
