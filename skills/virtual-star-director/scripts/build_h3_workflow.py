@@ -448,7 +448,7 @@ def main() -> int:
                f"source frames [{shot['outgoing_overlap_start_frame']}, {shot['outgoing_overlap_end_frame']})"
                if shot["outgoing_overlap_start_frame"] is not None else " (none; last clip)")
             + "\n"
-            + f"- Workflow: workflows/{shot['id']}.json\\n\\n"
+            + f"- Workflow: workflows/{shot['id']}.json\n\n"
             "## Image reference mapping\n\n"
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
             "## Audio reference mapping\n\n"
