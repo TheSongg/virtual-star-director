@@ -96,7 +96,7 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
    - 人物实际说话/演唱时分配稳定的全局说话人 ID `(S1)`、`(S2)`；主体发声写作 `<Subject N> (Sx)`。对白/歌词使用 `<d>[Language] exact words</d>`，保留原语言和原文，不得猜测、改写或翻译歌词。直接复用音频中的人声且没有独立现场发声主体时，不要凭空创建说话人。
    - 对跨镜延续的对白/声音，按官方规则使用 `<scenetrans>`、`<cutoff>` 及相应连续性描述；不要自行发明标签。
    - 每镜必须在自然语言中明确“是否演唱”的实际状态。该要求属于导演信息，不得新增第七个顶层字段。
-   - 每个完整提示词模板中的 `{{OVERLAP_HANDLE_INSTRUCTION}}` 必须保留为唯一占位符，供 `build_h3_workflow.py` 根据 H3 对齐后的实际帧数自动替换。脚本会为每镜写入 24 FPS、入场/出场共享区间的绝对时间码、源帧范围、同一动作/声音状态，以及最终保留/裁切说明；导出的 `shots/Sxx.md` 中不得残留该占位符。若不使用打包脚本而直接交付提示词，必须手动填入同等精确的信息，不能输出占位符。
+   - 每个完整提示词模板中的 `{{OVERLAP_HANDLE_INSTRUCTION}}` 必须保留为唯一占位符，供 `build_h3_workflow.py` 根据 H3 对齐后的实际帧数自动替换。脚本只写入 24 FPS、入场/出场共享区间的绝对时间码、源帧范围及连续性要求；不得写入“删除 12 帧”等裁切命令。导出的 `shots/Sxx.md` 中不得残留该占位符。
 5. **`overall_soundscape`**：只概括全片/片段环境声、物理动作声和非语言人声（例如风声、脚步、衣料摩擦、观众欢呼、呼吸等）。逐镜同步发生的演唱、对白和事件声应留在 `detailed_description`；不要在此重复歌词或背景音乐。没有相关声音时写 `N/A`。
 6. **`non_diegetic_music`**：只描述角色听不到、仅观众听到的配乐层。说明是否直接复用 `<Audio N>`、配器、速度和动态发展；若无此类音乐层写 `N/A`。不能把现场可听见的环境声放在此段，也不能把同一音频的复制/引用关系写错字段。
 
@@ -129,18 +129,18 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
 ### 分镜重叠与帧率规则（全局强制）
 
 - 所有分镜的生成帧率固定为 **24 FPS**，不得按模式、镜头或片段改变帧率。
-- 相邻分镜必须重叠 **0.5 秒，即 12 帧**。这是生成素材的重叠区，不是最终成片的额外时长。
+- 相邻分镜必须有 **0.5 秒 / 12 帧的共享生成时间区间**。这是相邻生成窗口的重叠参考，不等同于最终需要删除的帧数。
 - 时间码以 24 FPS 帧边界为准；每帧时长为 1/24 秒。所有起止点必须落在整数帧上。
-- MiniMax H3 原生分段采样使用 H3 时间编码帧数约束，不能直接用 12 帧作为原生 latent continuation overlap。为保证用户指定的 12 帧，**必须为每个分镜单独导出一个独立 ComfyUI workflow**，每个 workflow 只生成一个片段；禁止把 12 帧重叠直接写入 TimelineDirector 的多分段 continuation 计划。
-- H3 单片段长度需落在 `5 + 17*n` 帧网格上。在本 Skill 的 4–15 秒单镜范围内，实际可用的 H3 对齐长度为 107–345 帧（约 4.458–14.375 秒）。自动打包脚本会将请求长度向上对齐到下一个有效帧数，并在逐镜文档中记录实际生成长度。
-- S01 从源音频第 0 帧开始，不设入场重叠；每个后续分镜的源音频起点必须是上一分镜实际 H3 对齐生成结束帧减去 12 帧，即：`current.startFrame = previous.endFrame - 12`。后一镜开头 12 帧与前一镜结尾 12 帧代表同一个 0.5 秒时间区间。
-- 例：歌曲目标时长 12 秒。S01 请求 6.5 秒，H3 对齐后生成 158 帧（6.583 秒）；S02 从第 146 帧（6.083 秒）开始。S02 生成后可能超出歌曲末尾，最终合并时再按目标音频时长裁掉多余尾帧。
-- 重叠区必须是同一时间事件的连续延续：相邻提示词需保持人物姿态/位置、动作阶段、视线、道具状态、场景、光线方向、摄影机景别/运动方向以及音频相位一致。后一镜开头 12 帧重现前一镜结尾 12 帧所描述的共享状态，然后再进入本镜独有内容。
-- 由于每镜独立采样，12 帧共享区是时间/动作语义重叠，不代表两次独立生成会得到逐帧完全相同的像素。必须在最终剪辑前检查接缝；如连续性要求极高，应在下一镜的视觉参考中加入上一镜的结束帧，并明确其仅用于承接姿态/构图。当前打包器不自动提取或注入上一镜结束帧。
+- MiniMax H3 原生采样受 `5 + 17*n` 帧网格约束。为保留 12 帧共享时间区间，每个分镜独立生成一个 ComfyUI workflow，不把 12 帧作为 H3 latent continuation 的原生重叠参数。
+- H3 单片段长度需落在 `5 + 17*n` 帧网格上。在本 Skill 的 4–15 秒单镜范围内，实际可用的 H3 对齐长度为 107–345 帧（约 4.458–14.375 秒）。打包脚本向上对齐请求长度，并记录实际生成长度。
+- S01 从源音频第 0 帧开始；每个后续分镜的生成窗口从上一分镜实际生成结束帧前 12 帧开始，即：`current.startFrame = previous.endFrame - 12`。相邻窗口共享完全相同的 0.5 秒源时间区间。
+- 例：S01 生成窗口结束于第 158 帧，S02 从第 146 帧开始；两者共享源帧区间 [146, 158)。该例只定义生成窗口，不代表最终必须删除 12 帧。
+- 重叠区必须是同一时间事件的连续延续：相邻提示词需保持人物姿态/位置、动作阶段、视线、道具状态、场景、光线方向、摄影机景别/运动方向以及音频相位一致。
+- 由于每镜独立采样，共享区是时间/动作语义重叠，不代表两次独立生成会得到逐帧完全相同的像素。必须在 ComfyUI 最终剪辑前检查接缝；如连续性要求极高，应在下一镜的视觉参考中加入上一镜的结束帧，并明确其仅用于承接姿态/构图。
 - 不得在重叠区设计新的动作起点、突然换景、换服装、换位、镜头跳切或音乐时间重置。重叠不是转场，也不做交叉淡化。
-- 合并时保留 S01 全部帧；对 S02 及后续每个分镜，精确删除开头 12 帧；最后再按确认的歌曲总时长裁掉多余尾帧。不得重复保留重叠帧、改变速度或插入淡化。
-- 最终音频从 00:00 连续铺设一次，不得随每个分镜重复拼接。最终视频帧数必须等于 `round(audio_duration * 24)`。
-- 完整提示词和精简导演脚本都必须显示每镜生成区间、入场/出场重叠区及“24 FPS”。不能把最终剪辑点和生成素材的重叠区间混为一谈。
+- **最终剪掉多少帧、每段从哪一帧开始保留、每段保留多少帧，以及最终输出总帧数，全部由 ComfyUI 的分段/合并控制器决定。** 对应的 `edit_start_frame`、`edit_frames` 等参数由 ComfyUI 计算或在其界面中调整；Skill 不生成裁帧计划、不写死裁帧数量，也不执行最终合并。
+- 最终音频从 00:00 连续铺设一次，不得随每个分镜重复拼接；最终视频时长与帧数由 ComfyUI 根据已确认的歌曲时长控制。
+- 完整提示词和精简导演脚本都必须显示每镜生成区间、入场/出场共享区间及“24 FPS”，但不得将共享区间帧数误写成最终裁帧数量。
 
 
 ### 第五步：分析歌词并拆分分镜
@@ -202,9 +202,9 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
 1. 每个 H3 workflow 只生成一个分镜；生成时长按 H3 对齐帧数控制在约 4.458–14.375 秒。
 2. 不得将全部分镜重新合并成一个原生 TimelineDirector continuation workflow；这会绕过 12 帧离线重叠处理规则，并可能重新引入长视频显存风险。
 3. 在目标 GPU、模型、分辨率和采样配置上，先验证单镜 workflow 的峰值显存与成功率。没有实测结果时，不得保证某一配置不会 OOM。
-4. 打包器只负责导出各镜 workflow 和 merge plan，不会自动启动 ComfyUI、排队执行所有 workflow，也不会自动管理 GPU 任务。用户需逐镜生成并确认输出文件后，再运行重叠合并脚本。
-5. 若单镜仍然 OOM，应先使用低显存模板或降低经用户确认的分辨率/采样配置，再重新验证；不得擅自改变 24 FPS、12 帧重叠或最终音频时长。
-6. 最终合并前必须确认所有分镜 MP4 均已生成，帧率为 24 FPS，且帧数与 merge plan 一致；缺失或不匹配时停止合并。
+4. 打包器只负责导出各镜 workflow、逐镜提示词和 ComfyUI 交接信息，不会自行裁帧或合并视频；最终 `edit_start_frame`、`edit_frames` 和合并由 ComfyUI H3 Long Video / H3LVUnified 控制器负责。
+5. 若单镜仍然 OOM，应先使用低显存模板或降低经用户确认的分辨率/采样配置，再重新验证；不得擅自改变 24 FPS、0.5 秒共享生成区间或最终音频时长。
+6. 最终剪辑前由 ComfyUI 检查生成素材的帧率、帧数和接缝；Skill 不生成裁帧数值，也不运行独立的 FFmpeg 合并脚本。
 
 
 ## 2. 分镜时长硬性规则
@@ -478,7 +478,7 @@ For concise director-script mode, the director notes may remain Chinese, because
 
 After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder using the templates bundled inside this Skill at `assets/templates/`. The standard `mv.json` template is the default; `mv_low_vram.json` is the optional low-memory variant. Both use 1088 × 1920 and 24 FPS. Preserve the selected template's graph nodes, links, models, samplers and LoRAs.
 
-**Critical architecture:** H3 native continuation overlap is constrained by its latent frame grid and cannot directly implement the required 12-frame overlap. Therefore, do not export all shots into one TimelineDirector multi-segment continuation workflow. Export **one independent ComfyUI workflow per storyboard shot**, render each clip separately, then use the bundled merge script to trim 12 duplicate opening frames from every clip after S01 and concatenate the result.
+**Critical responsibility boundary:** The Skill defines storyboard shot timing, H3 generation windows, and the 0.5-second shared overlap reference. **ComfyUI owns final edit decisions and video assembly.** In the ComfyUI H3 Long Video / `H3LVUnified` controller, `edit_start_frame` and `edit_frames` determine the retained part of each generated take; ComfyUI performs the actual trimming, concatenation, and final audio mux. The Skill must not calculate or prescribe the number of frames to delete, set final retained-frame counts, or run a separate merge script.
 
 ### Required output structure
 
@@ -489,27 +489,25 @@ projects/
 └── <project-slug>/
     ├── README.md
     ├── project_manifest.json
-    ├── merge_plan.json
+    ├── comfyui_edit_control.json
     ├── workflow.json                 # S01 shortcut only
     ├── workflows/
     │   ├── S01.json
     │   ├── S02.json
     │   └── ...
-    ├── shots/
-    │   ├── S01.md
-    │   ├── S02.md
-    │   └── ...
-    └── scripts/
-        └── merge_overlapped_shots.py
+    └── shots/
+        ├── S01.md
+        ├── S02.md
+        └── ...
 ```
 
 - Each `workflows/Sxx.json` is an independent ComfyUI workflow for exactly one shot. Its generation selection starts at zero; the source-audio offset is applied to the associated audio asset's `trimStart`.
 - `workflow.json` is only a convenience copy of `workflows/S01.json`, not a combined full-song workflow.
-- Each `shots/Sxx.md` records the source-audio start, H3-aligned generated duration/frame count, incoming/outgoing overlap handles, workflow path, media mapping and approved prompt.
+- Each `shots/Sxx.md` records source-audio start, H3-aligned generated duration/frame count, incoming/outgoing shared-overlap ranges, workflow path, media mapping and approved prompt.
 - `project_manifest.json` records the project, source media and requested shot time ranges.
-- `merge_plan.json` records each rendered clip's expected frame count, exact head/tail trims and final output frame count.
-- `build_h3_workflow.py` replaces the single `{{OVERLAP_HANDLE_INSTRUCTION}}` token in each prompt with the exact absolute overlap timecodes and source-frame intervals after H3 frame alignment; it rejects missing or duplicated tokens.
-- `scripts/merge_overlapped_shots.py` is copied into the generated project so the project can be merged without referring back to the repository.
+- `comfyui_edit_control.json` records the fixed frame rate and shared-overlap reference for handoff. It deliberately leaves `edit_start_frame`, `edit_frames` and final output frame count unset; it is informational metadata, not a ComfyUI workflow import file.
+- `build_h3_workflow.py` replaces the single `{{OVERLAP_HANDLE_INSTRUCTION}}` token in each prompt with exact shared source-time ranges and continuity requirements. It does not produce trim instructions.
+- No Skill-owned merge script or trim plan is exported.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
 
 ### Manifest and media association
@@ -520,61 +518,34 @@ Use `assets/workflow_project_manifest.example.json` as the input schema. The man
 - `images` and `audios`: exact TimelineDirector upload metadata. Preserve stable `id`, ComfyUI-input-relative `file`, display `name`, dimensions/duration and audio settings.
 - `shots`: one item per approved storyboard shot, in playback order. Each item contains `id`, source-audio `start`, requested `end` or `duration`, and the complete final English video-generation `prompt`. Optional `image_ids` and `audio_ids` select assets for that shot; omitted fields mean all supplied assets, explicit empty arrays mean none.
 
-Every shot's requested generation length is rounded **up** to a valid H3 frame count of `5 + 17*n`. Within the 4–15 second project limit, valid generated lengths are 107–345 frames (approximately 4.458–14.375 seconds). The builder records the actual H3-aligned duration. The first shot starts at source frame 0; every later shot must start exactly 12 frames before the previous shot's actual generated end. The final shot is extended to cover `audio_duration`, then its excess tail is trimmed during final merge.
+Every shot's requested generation length is rounded **up** to a valid H3 frame count of `5 + 17*n`. Within the 4–15 second project limit, valid generated lengths are 107–345 frames (approximately 4.458–14.375 seconds). The builder records the actual H3-aligned duration. The first shot starts at source frame 0; every later shot starts exactly 12 frames before the previous generated window ends. The final generated windows must cover the confirmed `audio_duration`, but the Skill does not calculate or prescribe the final trim.
 
 All `file` paths must be safe paths relative to ComfyUI's `input/` directory, and the corresponding files must already exist there. Do not invent upload IDs, filenames, dimensions, durations or paths. The builder references existing media; it does not move the original media.
 
 ### Per-shot workflow mapping
 
-1. Use `assets/templates/mv.json` by default, or `assets/templates/mv_low_vram.json` for low-VRAM mode. Locate `MiniMaxH3TimelinePlanner`; do not construct an unrelated graph.
-2. Deep-copy the selected template once per storyboard shot.
-3. Set the shot prompt as the planner's `globalPrompt`, and set the generation duration to the H3-aligned clip duration.
-4. Set the generation selection to start at `0`; offset the shot's source audio by adding its absolute source start time to each selected audio asset's `trimStart`. Set the audio reference duration to the generated clip duration.
-5. Set the planner's segment configuration to the unsegmented single-window mode (`count: 0`, empty `segments`) so that the workflow generates one independent clip. Do not insert 12-frame overlaps into the native TimelineDirector segment list.
-6. Preserve the selected shot's image/audio IDs and stable order. Keep the full graph and named widget values synchronized.
-7. Write each workflow to `workflows/Sxx.json`; write S01 again to the root `workflow.json` convenience path.
+1. Use `assets/templates/mv.json` by default, or `assets/templates/mv_low_vram.json` for low-VRAM mode. Local templates and custom node/model dependencies must be installed in ComfyUI.
+2. Each workflow contains only one approved shot and its selected image/audio references. The audio asset's `trimStart` is offset by the shot's absolute source-audio start time; its duration is the H3-aligned generated-window duration.
+3. Preserve the template's H3 sampler and Ref2VA six-section prompt structure. Do not alter the graph's model, LoRA, sampler, VAE or decode configuration.
+4. The prompt's incoming/outgoing overlap notes describe the shared source-time handle only. They must not instruct ComfyUI to delete a fixed number of frames.
 
-### Overlap merge plan
+### ComfyUI final edit and assembly
 
-- Keep all frames from S01.
-- For each subsequent clip, remove exactly 12 leading frames (0.5 seconds at 24 FPS).
-- For the final clip, additionally remove the number of trailing frames recorded in `merge_plan.json` so the finished video matches `round(audio_duration * 24)` frames exactly.
-- Concatenate in storyboard order. Do not crossfade, interpolate, duplicate frames or change playback speed.
-- Mux the full original song audio once from 00:00; do not concatenate each shot's generated audio track.
-
-Run the merge command from the generated project directory after rendering the MP4 clips:
-
-```bash
-python scripts/merge_overlapped_shots.py \
-  --plan merge_plan.json \
-  --clips <S01.mp4> <S02.mp4> <S03.mp4> \
-  --audio <full-song-audio.wav> \
-  --output final.mp4
-```
-
-The helper requires FFmpeg and FFprobe. It verifies every rendered clip is constant 24 FPS and has exactly the H3-aligned frame count recorded in the plan. It also verifies the final merged frame count and frame rate.
-
-### Build command
-
-After preparing the manifest from the approved storyboard and actual uploaded media metadata, run:
-
-```bash
-python skills/virtual-star-director/scripts/build_h3_workflow.py \
-  --manifest project_manifest.json \
-  --out-root ./projects
-```
-
-The standard template is selected automatically. Use `--template low-vram` for the low-VRAM template, or `--template /path/to/custom.json` for a custom graph. Use `--force` only when the user explicitly requests replacing an existing project folder.
+1. Import/use the generated shot workflows in ComfyUI and render the approved takes at 24 FPS.
+2. Use the ComfyUI H3 Long Video / `H3LVUnified` project controller for the final edit. The controller owns `edit_start_frame`, `edit_frames`, the retained range of each clip, the final frame count, trimming, concatenation and audio mux.
+3. The ComfyUI controller may choose or adjust the retained frame ranges based on its segment timeline and seam review. Do not overwrite those values with a Skill-generated `12`-frame trim instruction.
+4. The original full-song audio must be placed on the final timeline once, continuously from 00:00. ComfyUI controls the final duration against the confirmed source-audio duration.
+5. Inspect each ComfyUI-selected seam in preview before accepting the final merge. Independent H3 sampling does not guarantee pixel-identical frames across a shared overlap.
 
 ### Mandatory validation before delivery
 
 - The manifest includes the confirmed `audio_duration` and fixed `fps: 24`.
 - There is exactly one independent workflow and one shot document per storyboard shot.
 - Every generated clip uses a valid H3 frame count and remains within the 4–15 second project limit.
-- S01 begins at source frame 0; every subsequent source start is exactly 12 frames before the previous generated end.
+- S01 begins at source frame 0; every subsequent source start is exactly 12 frames before the previous generated window ends.
 - Every workflow contains only its own shot prompt and its own selected media references.
-- The merge plan trims 12 frames from the head of every shot after S01 and trims only the required excess tail from the final shot.
-- The sum of kept frames equals `round(audio_duration * 24)`.
+- The shared-overlap ranges are continuous and describe the same source-time interval in adjacent prompts.
+- No Skill output contains `trim_start_frames`, `trim_end_frames`, a fixed final `edit_frames` value, or an independent FFmpeg merge command.
 - All referenced media IDs exist, and all media paths are safe ComfyUI-input-relative paths.
 - The graph nodes, links, model choices, samplers and LoRAs remain unchanged from the selected template.
-- The final merged video is verified as constant 24 FPS and exact target frame count.
+- Final retained ranges, trim counts, output frame count and video/audio assembly are checked and controlled by ComfyUI, not by the Skill.
