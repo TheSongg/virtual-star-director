@@ -389,7 +389,7 @@ For concise director-script mode, the director notes may remain Chinese, because
 
 ## 10. Automatic ComfyUI H3 project packaging and workflow export
 
-After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow from the repository-root `mv.json` template. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
+After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow from a repository-root template. The standard `mv.json` template is the default; the separate `mv_low_vram.json` template is an optional low-memory variant. Both use a TimelinePlanner output resolution of 1088 × 1920. The low-memory variant uses `MiniMaxH3FiniteSegmentVideoSampler` and writes the assembled VIDEO output directly, while leaving the standard template untouched. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
 
 ### Required output structure
 
@@ -448,7 +448,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
   --out-root ./projects
 ```
 
-Use `--template /path/to/mv.json` only when the template is not at the repository root. Use `--force` only when the user explicitly requests replacing an existing project folder.
+Use `--template /path/to/mv.json` only when the template is not at the repository root. To select the low-memory template in this repository, use `--template ./mv_low_vram.json`. Use `--force` only when the user explicitly requests replacing an existing project folder.
 
 ### Mandatory validation before delivery
 
