@@ -162,8 +162,14 @@ def render(tpl, cast, seg, seg_meta, args):
     out = tpl
     for k, v in vals.items():
         out = out.replace("{{%s}}" % k, str(v))
-    out = re.sub(r"^reference_usage:\s*\n\s*\n", "", out, flags=re.M)
-    out = re.sub(r"^retention_analysis:\s*\n\s*\n", "", out, flags=re.M)
+    unresolved = sorted(set(re.findall(r"\{\{([A-Z0-9_]+)\}\}", out)))
+    if unresolved:
+        raise ValueError(
+            "This legacy generator is not compatible with the official Ref2VA prompt templates. "
+            "Unfilled fields: " + ", ".join(unresolved) + ". "
+            "Use the virtual-star-director Skill workflow to compose and validate Ref2VA prompts; "
+            "do not use this script to export incomplete H3 prompts."
+        )
     out = re.sub(r"\n{3,}", "\n\n", out)
     return out.strip() + "\n"
 
