@@ -489,7 +489,7 @@ projects/
 └── <project-slug>/
     ├── README.md
     ├── project_manifest.json
-    ├── comfyui_edit_control.json
+    ├── comfyui_handoff.json
     ├── workflow.json                 # S01 shortcut only
     ├── workflows/
     │   ├── S01.json
@@ -505,7 +505,7 @@ projects/
 - `workflow.json` is only a convenience copy of `workflows/S01.json`, not a combined full-song workflow.
 - Each `shots/Sxx.md` records source-audio start, H3-aligned generated duration/frame count, incoming/outgoing shared-overlap ranges, workflow path, media mapping and approved prompt.
 - `project_manifest.json` records the project, source media and requested shot time ranges.
-- `comfyui_edit_control.json` records the fixed frame rate and shared-overlap reference for handoff. It deliberately leaves `edit_start_frame`, `edit_frames` and final output frame count unset; it is informational metadata, not a ComfyUI workflow import file.
+- `comfyui_handoff.json` records the fixed frame rate and shared-overlap reference for handoff. It deliberately leaves `edit_start_frame`, `edit_frames` and final output frame count unset; it is informational metadata, not a ComfyUI workflow import file.
 - `build_h3_workflow.py` replaces the single `{{OVERLAP_HANDLE_INSTRUCTION}}` token in each prompt with exact shared source-time ranges and continuity requirements. It does not produce trim instructions.
 - No Skill-owned merge script or trim plan is exported.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
