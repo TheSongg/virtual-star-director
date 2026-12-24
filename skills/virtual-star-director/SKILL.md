@@ -96,7 +96,7 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
    - 人物实际说话/演唱时分配稳定的全局说话人 ID `(S1)`、`(S2)`；主体发声写作 `<Subject N> (Sx)`。对白/歌词使用 `<d>[Language] exact words</d>`，保留原语言和原文，不得猜测、改写或翻译歌词。直接复用音频中的人声且没有独立现场发声主体时，不要凭空创建说话人。
    - 对跨镜延续的对白/声音，按官方规则使用 `<scenetrans>`、`<cutoff>` 及相应连续性描述；不要自行发明标签。
    - 每镜必须在自然语言中明确“是否演唱”的实际状态。该要求属于导演信息，不得新增第七个顶层字段。
-   - 每个完整提示词必须将 `{{OVERLAP_HANDLE_INSTRUCTION}}` 替换成该镜头的具体规则：首镜无入场重叠、出场重叠 12 帧；中间镜头入场和出场均重叠 12 帧；末镜入场重叠 12 帧、无出场重叠。明确写出 24 FPS、共享区间的绝对时间码，以及共享动作/声音状态。不得把占位符原样输出。
+   - 每个完整提示词模板中的 `{{OVERLAP_HANDLE_INSTRUCTION}}` 必须保留为唯一占位符，供 `build_h3_workflow.py` 根据 H3 对齐后的实际帧数自动替换。脚本会为每镜写入 24 FPS、入场/出场共享区间的绝对时间码、源帧范围、同一动作/声音状态，以及最终保留/裁切说明；导出的 `shots/Sxx.md` 中不得残留该占位符。若不使用打包脚本而直接交付提示词，必须手动填入同等精确的信息，不能输出占位符。
 5. **`overall_soundscape`**：只概括全片/片段环境声、物理动作声和非语言人声（例如风声、脚步、衣料摩擦、观众欢呼、呼吸等）。逐镜同步发生的演唱、对白和事件声应留在 `detailed_description`；不要在此重复歌词或背景音乐。没有相关声音时写 `N/A`。
 6. **`non_diegetic_music`**：只描述角色听不到、仅观众听到的配乐层。说明是否直接复用 `<Audio N>`、配器、速度和动态发展；若无此类音乐层写 `N/A`。不能把现场可听见的环境声放在此段，也不能把同一音频的复制/引用关系写错字段。
 
@@ -508,6 +508,7 @@ projects/
 - Each `shots/Sxx.md` records the source-audio start, H3-aligned generated duration/frame count, incoming/outgoing overlap handles, workflow path, media mapping and approved prompt.
 - `project_manifest.json` records the project, source media and requested shot time ranges.
 - `merge_plan.json` records each rendered clip's expected frame count, exact head/tail trims and final output frame count.
+- `build_h3_workflow.py` replaces the single `{{OVERLAP_HANDLE_INSTRUCTION}}` token in each prompt with the exact absolute overlap timecodes and source-frame intervals after H3 frame alignment; it rejects missing or duplicated tokens.
 - `scripts/merge_overlapped_shots.py` is copied into the generated project so the project can be merged without referring back to the repository.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
 
