@@ -141,11 +141,17 @@ skills/virtual-star-director/
 ├── SKILL.md
 ├── references/
 │   ├── hard-rules.md
-│   └── relay.md
+│   ├── relay.md
+│   └── prompt-standards/
+│       ├── world-tour-concert.md
+│       ├── music-video.md
+│       └── emotional-vocal-performance.md
 ├── scripts/
-│   └── gen_mv_prompts.py
+│   ├── gen_mv_prompts.py
+│   └── build_h3_workflow.py
 └── assets/
-    └── mv_prompt_template.txt
+    ├── mv_prompt_template.txt
+    └── workflow_project_manifest.example.json
 ```
 
 - `SKILL.md`：Skill 主说明、交互流程、创作模式和输出规范。
