@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build a project folder and a ComfyUI MiniMax H3 TimelineDirector workflow.
+"""Build independent per-shot ComfyUI MiniMax H3 workflows and an exact overlap merge plan.
 
 The standard and low-VRAM ComfyUI graph templates are bundled in this Skill's
 assets/templates directory. A manifest contains the final prompt for each approved
@@ -282,6 +282,13 @@ def main() -> int:
                             [x["id"] for x in images], [x["id"] for x in audios], target_frames)
     generated_output_frames = shots[-1]["endFrame"]
     final_tail_trim_frames = generated_output_frames - target_frames
+    if len(shots) > 1:
+        last_unique_frames = shots[-1]["generated_frames"] - OVERLAP_FRAMES - final_tail_trim_frames
+        if last_unique_frames < MIN_H3_SHOT_FRAMES - OVERLAP_FRAMES:
+            raise ValueError(
+                "The final shot would retain less than 4 seconds of unique content after "
+                "the 12-frame overlap and song-end trim. Merge its story beat into the previous shot."
+            )
     expected_output_frames = target_frames
 
 
