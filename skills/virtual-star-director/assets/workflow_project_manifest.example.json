@@ -31,8 +31,7 @@
       "singing": true,
       "action": "Describe the performer's continuous, executable action.",
       "emotion": "Describe the emotional state and its visible progression.",
-      "camera": "Describe shot size, camera angle, and camera movement.",
-      "image_prompt": "Optional final English image-generation prompt."
+      "camera": "Describe shot size, camera angle, and camera movement."
     },
     {
       "id": "S02",
