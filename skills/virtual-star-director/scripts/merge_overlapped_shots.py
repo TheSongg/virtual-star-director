@@ -34,11 +34,16 @@ def probe_video(path: Path) -> tuple[Fraction, int]:
     if not streams:
         raise ValueError(f"No video stream found in {path}")
     stream = streams[0]
-    rate = Fraction(stream.get("avg_frame_rate") or stream.get("r_frame_rate") or "0/1")
+    avg_rate = Fraction(stream.get("avg_frame_rate") or "0/1")
+    nominal_rate = Fraction(stream.get("r_frame_rate") or "0/1")
+    if avg_rate != FPS_REQUIRED or nominal_rate != FPS_REQUIRED:
+        raise ValueError(
+            f"{path} is not constant 24 fps (avg={avg_rate}, nominal={nominal_rate})."
+        )
     frames_text = stream.get("nb_read_frames")
     if not frames_text or frames_text == "N/A":
         raise ValueError(f"Could not determine decoded frame count for {path}")
-    return rate, int(frames_text)
+    return avg_rate, int(frames_text)
 
 
 def main() -> int:
