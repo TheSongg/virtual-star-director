@@ -272,49 +272,19 @@ def main() -> int:
 
     images = normalize_assets(manifest.get("images", []), "images")
     audios = normalize_assets(manifest.get("audios", []), "audios")
+    audio_duration = manifest.get("audio_duration") or manifest.get("duration")
+    if audio_duration is None:
+        raise ValueError("Manifest must include audio_duration (seconds, MM:SS, or HH:MM:SS.mmm).")
+    target_frames = round(seconds(audio_duration) * fps)
+    if target_frames <= 0:
+        raise ValueError("audio_duration must be greater than zero.")
     shots = normalize_shots(manifest.get("shots"), fps,
-                            [x["id"] for x in images], [x["id"] for x in audios])
-    expected_output_frames = shots[-1]["endFrame"] - OVERLAP_FRAMES * (len(shots) - 1)
-    if expected_output_frames <= 0:
-        raise ValueError("Overlapping shot ranges produce a non-positive final duration.")
+                            [x["id"] for x in images], [x["id"] for x in audios], target_frames)
+    generated_output_frames = shots[-1]["endFrame"]
+    final_tail_trim_frames = generated_output_frames - target_frames
+    expected_output_frames = target_frames
 
-    planner = next((n for n in workflow.get("nodes", [])
-                    if n.get("type") == "MiniMaxH3TimelinePlanner"), None)
-    if planner is None:
-        raise ValueError("The template does not contain a MiniMaxH3TimelinePlanner node.")
-    widgets = planner.get("widgets_values")
-    if not isinstance(widgets, list) or len(widgets) < 4:
-        raise ValueError("Planner node widgets_values does not match the expected mv.json layout.")
 
-    timeline = json.loads(widgets[3])
-    timeline["fps"] = fps
-    timeline["globalPrompt"] = ""
-    timeline["images"] = images
-    timeline["audios"] = audios
-    timeline["selection"] = {
-        "start": shots[0]["startFrame"] / fps,
-        "duration": shots[0]["duration"],
-    }
-    timeline["segmentConfig"] = {
-        **(timeline.get("segmentConfig") or {}),
-        "count": len(shots),
-        "mode": "timeline",
-        "activeIndex": 0,
-        "segments": [{
-            "startFrame": shot["startFrame"],
-            "endFrame": shot["endFrame"],
-            "images": shot["images"],
-            "audios": shot["audios"],
-            "prompt": shot["prompt"],
-        } for shot in shots],
-    }
-
-    widgets[2] = shots[0]["duration"]
-    widgets[3] = json.dumps(timeline, ensure_ascii=False, separators=(",", ":"))
-    planner["widgets_values"] = widgets
-    named = planner.setdefault("widgets_values_named", {})
-    named["generation_seconds"] = shots[0]["duration"]
-    named["timeline_data"] = widgets[3]
 
     out_root = Path(args.out_root).expanduser().resolve()
     project_dir = out_root / slugify(project_name)
@@ -333,23 +303,23 @@ def main() -> int:
         "merge_policy": "Keep the first shot in full; trim exactly 12 leading frames from every subsequent shot; concatenate without crossfade or speed change.",
         "expected_output_frames": expected_output_frames,
         "expected_output_duration_seconds": expected_output_frames / FPS_DEFAULT,
+        "generated_output_frames_before_final_trim": generated_output_frames,
+        "final_tail_trim_frames": final_tail_trim_frames,
         "shots": [
             {
                 "id": shot["id"],
-                "generated_frames": shot["endFrame"] - shot["startFrame"],
+                "generated_frames": shot["generated_frames"],
                 "trim_start_frames": 0 if index == 0 else OVERLAP_FRAMES,
-                "kept_frames": (shot["endFrame"] - shot["startFrame"]) - (0 if index == 0 else OVERLAP_FRAMES),
-                "timeline_start_frame": shot["startFrame"],
-                "timeline_end_frame_exclusive": shot["endFrame"],
+                "trim_end_frames": final_tail_trim_frames if index == len(shots) - 1 else 0,
+                "kept_frames": shot["generated_frames"] - (0 if index == 0 else OVERLAP_FRAMES) - (final_tail_trim_frames if index == len(shots) - 1 else 0),
+                "source_start_frame": shot["startFrame"],
+                "source_end_frame_exclusive": shot["endFrame"],
             }
             for index, shot in enumerate(shots)
         ],
     }
     (project_dir / "merge_plan.json").write_text(
         json.dumps(merge_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (project_dir / "workflow.json").write_text(
-        json.dumps(workflow, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (project_dir / "project_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
