@@ -231,13 +231,23 @@ def main() -> int:
         start = shot["startFrame"] / fps
         end = shot["endFrame"] / fps
         duration = shot["duration"]
+        image_map = [
+            f"- <Picture {i}>: {asset['id']} ({asset.get('name') or asset['file']})"
+            for i, asset in enumerate(images, start=1) if asset["id"] in shot["images"]
+        ]
+        audio_map = [
+            f"- <Audio {i}>: {asset['id']} ({asset.get('name') or asset['file']})"
+            for i, asset in enumerate(audios, start=1) if asset["id"] in shot["audios"]
+        ]
         doc = (
             f"# {shot['id']}\n\n"
             f"- Start: {start:.3f}s (frame {shot['startFrame']})\n"
             f"- End: {end:.3f}s (exclusive, frame {shot['endFrame']})\n"
-            f"- Duration: {duration:.3f}s\n"
-            f"- Image references: {', '.join(shot['images']) or 'None'}\n"
-            f"- Audio references: {', '.join(shot['audios']) or 'None'}\n\n"
+            f"- Duration: {duration:.3f}s\n\n"
+            "## Image reference mapping\n\n"
+            f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
+            "## Audio reference mapping\n\n"
+            f"{chr(10).join(audio_map) if audio_map else '- None'}\n\n"
             "## Final video-generation prompt\n\n"
             f"{shot['prompt']}\n"
         )
