@@ -1,0 +1,48 @@
+subject_definitions:
+{{SINGER_ID}} is the only lead singer: {{SINGER_APPEARANCE}}.
+{{SUPPORTING_PERFORMERS}}
+{{VENUE_ID}} defines the concert venue and stage environment: {{VENUE_DESCRIPTION}}.
+Visual references: {{REFERENCE_USAGE}}.
+
+summary:
+[{{SEGMENT_TYPE}}] {{SEGMENT_SUMMARY}}
+Song section and performance purpose: {{SONG_SECTION_PURPOSE}}.
+Shot duration: {{DURATION}}.
+Opening composition: {{OPENING_COMPOSITION}}.
+Ending composition: {{ENDING_COMPOSITION}}.
+Performance energy progression: {{ENERGY_PROGRESSION}}.
+Camera plan: {{CAMERA_PLAN}}.
+
+reference_usage:
+{{REFERENCE_RULES}}
+Preserve the lead singer's identity, facial features, body proportions, hairstyle and wardrobe continuity. Use stage references only for the specified stage design, lighting, palette and spatial layout.
+
+concert_stage_design:
+Stage architecture: {{STAGE_ARCHITECTURE}}.
+LED/backdrop visuals: {{LED_VISUALS}}.
+Lighting design and color palette: {{LIGHTING_DESIGN}}.
+Audience scale and behavior: {{AUDIENCE_DESIGN}}.
+Special effects: {{STAGE_EFFECTS}}.
+Keep all stage elements spatially coherent and physically plausible. Do not introduce readable text, logos, subtitles, captions, watermarks or random signage.
+
+performance_and_blocking:
+Lead singer's performance intention: {{PERFORMANCE_INTENTION}}.
+Singing status and lip-sync: {{SINGING_STATUS}}.
+Microphone type and handling: {{MICROPHONE_DIRECTION}}.
+Body movement and stage blocking: {{SINGER_BLOCKING}}.
+Audience interaction: {{AUDIENCE_INTERACTION}}.
+Supporting performers' roles and positions: {{SUPPORTING_PERFORMER_BLOCKING}}.
+Only the lead singer performs lead-vocal lip-sync. Supporting performers and audience members must not mouth the lead lyrics unless explicitly assigned a vocal part.
+
+detailed_description:
+Describe one continuous, physically executable {{DURATION}} performance segment. Specify the singer's starting position and pose, the exact movement/action progression, interaction with the microphone or stage, emotional expression, and ending position. Explain how the camera frames and moves in relation to the singer. Include stage lighting changes, audience response and environmental motion only when motivated by the music.
+{{SHOT_SPECIFIC_ACTION}}
+{{CAMERA_MOVEMENT}}
+Maintain consistent stage geography, performer identity, wardrobe, props and lighting direction. No teleporting, sliding, limb deformation, impossible camera movement or abrupt unmotivated changes.
+
+overall_soundscape:
+{{LIVE_SOUNDscape}}
+Preserve the supplied song as the primary musical source. Add only plausible live-concert ambience such as audience cheers when appropriate; do not invent dialogue or unrelated music.
+
+non_diegetic_music:
+Use the supplied song/audio as the exact timing and vocal reference. Singing and mouth movement must match the audible vocal passage. During instrumental passages, the singer must not perform meaningless lip movement.
