@@ -26,7 +26,7 @@
       "id": "S01",
       "start": "00:00.000",
       "end": "00:06.500",
-      "prompt": "Write the complete English video-generation prompt for shot 1 here.",
+      "prompt": "detailed_description:\\nThe entire clip is rendered at exactly 24 fps. Overlap handling: {{OVERLAP_HANDLE_INSTRUCTION}}\\n[Shot 1] Write the complete English video-generation prompt for this shot here.",
       "lyrics": "Replace with the exact lyric line covered by this shot.",
       "singing": true,
       "action": "Describe the performer's continuous, executable action.",
@@ -37,7 +37,7 @@
       "id": "S02",
       "start": "00:06.083",
       "end": "00:12.000",
-      "prompt": "Write the complete English video-generation prompt for shot 2 here."
+      "prompt": "detailed_description:\\nThe entire clip is rendered at exactly 24 fps. Overlap handling: {{OVERLAP_HANDLE_INSTRUCTION}}\\n[Shot 1] Write the complete English video-generation prompt for this shot here."
     }
   ]
 }
