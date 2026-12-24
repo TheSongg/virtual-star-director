@@ -18,13 +18,13 @@
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
 - MV 和深情演唱都要设计合理的情绪曲线，避免全程情绪平铺。
 - 所有图片、视频生成提示词均使用英文。
-- 正式规划前确认音频总时长。没有音频文件时询问预计时长，并将时间码标记为估算；有音频时以实际时长校准。
+- 正式规划前确认音频总时长；没有音频文件时询问预计时长，并将时间码标记为估算。
 
 ## 安装
 
 ### OpenAI Codex
 
-用户级安装（所有项目可用）：
+用户级安装：
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse --branch main \
@@ -35,7 +35,7 @@ mkdir -p ~/.agents/skills/virtual-star-director
 cp -a skills/virtual-star-director/. ~/.agents/skills/virtual-star-director/
 ```
 
-项目级安装：将 Skill 目录复制到目标项目的 `.agents/skills/virtual-star-director/`。
+项目级安装：将整个 `skills/virtual-star-director/` 目录复制到目标项目的 `.agents/skills/virtual-star-director/`。
 
 在 Codex 中输入 `/skills` 查看技能，使用 `$virtual-star-director` 显式调用。
 
@@ -52,9 +52,9 @@ mkdir -p ~/.claude/skills/virtual-star-director
 cp -a skills/virtual-star-director/. ~/.claude/skills/virtual-star-director/
 ```
 
-项目级安装：将 Skill 目录复制到目标项目的 `.claude/skills/virtual-star-director/`。
+项目级安装：将整个 `skills/virtual-star-director/` 目录复制到目标项目的 `.claude/skills/virtual-star-director/`。
 
-安装或更新后，重启工具或开启新会话。
+**H3 模板和打包脚本已包含在 Skill 目录中**，安装 Skill 时会一并复制，无需单独下载仓库根目录的 `mv.json` 或 `mv_low_vram.json`。安装或更新后，重启工具或开启新会话。
 
 ## 更新 Skill
 
@@ -74,14 +74,14 @@ cp -a skills/virtual-star-director/. ~/.agents/skills/virtual-star-director/
 cp -a skills/virtual-star-director/. ~/.claude/skills/virtual-star-director/
 ```
 
-项目级安装同样将目标路径替换为项目中的 `.agents/skills/virtual-star-director/` 或 `.claude/skills/virtual-star-director/`。完成后重启工具或开启新会话。
+项目级安装同样将目标路径替换为项目中的 `.agents/skills/virtual-star-director/` 或 `.claude/skills/virtual-star-director/`。
 
 ## MiniMax H3 / ComfyUI
 
-仓库提供两个独立工作流模板，均使用 **1088 × 1920** 分辨率：
+Skill 内置两个独立工作流模板，均使用 **1088 × 1920** 分辨率：
 
-- `mv.json`：标准模板，使用原始分段采样器。
-- `mv_low_vram.json`：低显存模板，使用 `MiniMaxH3FiniteSegmentVideoSampler` 逐段解码和输出，降低解码帧缓存压力。
+- `assets/templates/mv.json`：标准模板，默认使用。
+- `assets/templates/mv_low_vram.json`：低显存模板，使用 `MiniMaxH3FiniteSegmentVideoSampler` 逐段解码和输出，降低解码帧缓存压力。
 
 低显存模板不保证消除所有 OOM；模型加载和采样阶段仍可能超出显存。请先在目标 GPU、模型和参数配置下验证。
 
@@ -93,11 +93,7 @@ cp -a skills/virtual-star-director/. ~/.claude/skills/virtual-star-director/
 
 ### 自动打包完整 workflow
 
-分镜确认后，准备项目清单，参考：
-
-`skills/virtual-star-director/assets/workflow_project_manifest.example.json`
-
-执行：
+准备项目清单，参考 `skills/virtual-star-director/assets/workflow_project_manifest.example.json`。在仓库根目录执行：
 
 ```bash
 python skills/virtual-star-director/scripts/build_h3_workflow.py \
@@ -105,11 +101,16 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
   --out-root ./projects
 ```
 
-使用低显存模板时增加：
+默认自动使用 Skill 内置的标准模板。选择低显存模板：
 
 ```bash
---template ./mv_low_vram.json
+python skills/virtual-star-director/scripts/build_h3_workflow.py \
+  --manifest project_manifest.json \
+  --out-root ./projects \
+  --template low-vram
 ```
+
+也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
 脚本会生成独立项目目录，包含完整 `workflow.json`、项目清单和逐镜文档。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID。脚本会检查镜头时长、时间码连续性及每段素材数量限制；默认不覆盖已有项目，需覆盖时显式添加 `--force`。
 
@@ -118,16 +119,19 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 ```text
 skills/virtual-star-director/
 ├── SKILL.md
+├── assets/
+│   ├── templates/
+│   │   ├── mv.json
+│   │   └── mv_low_vram.json
+│   ├── mv_prompt_template.txt
+│   └── workflow_project_manifest.example.json
 ├── references/
 │   ├── hard-rules.md
 │   ├── relay.md
 │   └── prompt-standards/
-├── scripts/
-│   ├── gen_mv_prompts.py
-│   └── build_h3_workflow.py
-└── assets/
-    ├── mv_prompt_template.txt
-    └── workflow_project_manifest.example.json
+└── scripts/
+    ├── gen_mv_prompts.py
+    └── build_h3_workflow.py
 ```
 
-具体交互流程、各模式提示词规范和硬性约束以 `skills/virtual-star-director/SKILL.md` 及其 references 为准。安装时请复制整个 `skills/virtual-star-director/` 目录，不要只复制 `SKILL.md`。
+具体交互流程、各模式提示词规范和硬性约束以 `SKILL.md` 及其 references 为准。安装时请复制整个 `skills/virtual-star-director/` 目录，不要只复制 `SKILL.md`。
