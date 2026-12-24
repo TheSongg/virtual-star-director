@@ -382,7 +382,7 @@ projects/
 ```
 
 - `workflow.json` is the final ComfyUI workflow. Preserve all graph nodes, links, model selections, sampler settings, LoRAs, and other workflow configuration from the root `mv.json`; only update the MiniMax H3 TimelinePlanner timeline data and its corresponding duration fields.
-- Each `shots/Sxx.md` stores the approved final prompt for that shot, in playback order, together with its time range, duration, and associated media IDs.
+- Each `shots/Sxx.md` stores the approved final prompt for that shot, in playback order, together with its time range, duration, associated media-label mapping, and any additional storyboard fields supplied for that shot (for example lyrics, singing status, action, emotion, camera design, and image prompt).
 - `project_manifest.json` records the project name, media metadata, shot prompts, and time ranges used to build the workflow.
 - `README.md` summarizes the project duration, shot count, media count, and workflow location.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
@@ -392,7 +392,7 @@ projects/
 Use `assets/workflow_project_manifest.example.json` as the input schema. The manifest contains:
 - `project_name` and `fps` (the current H3 template uses 24 fps).
 - `images` and `audios`: the complete media metadata returned by the TimelineDirector upload library. Preserve each asset's stable `id`, ComfyUI-input-relative `file` path, display `name`, and available dimensions/duration/audio settings.
-- `shots`: one item per approved storyboard shot, in exact playback order. Each item contains `id`, `start`, `end` (or `duration`), and the complete final English video-generation `prompt`.
+- `shots`: one item per approved storyboard shot, in exact playback order. Each item contains `id`, `start`, `end` (or `duration`), and the complete final English video-generation `prompt`. Additional storyboard fields such as lyrics, singing status, action, emotion, camera design, image prompt, and director notes are preserved in the corresponding shot document.
 
 By default, every image and every audio asset supplied at project start is assigned to every shot. The builder writes all media metadata to the top-level timeline `images` and `audios` arrays, then writes each segment's ordered media ID arrays to `segments[].images` and `segments[].audios`. These per-segment arrays must contain stable asset IDs, not filenames, object copies, or numeric indexes. This is required by TimelineDirector's media filtering and reference-label ordering.
 
