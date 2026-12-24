@@ -15,7 +15,7 @@
       "id": "song-vocal-01",
       "file": "minimax_h3_timeline_director/song-vocal.mp3",
       "name": "song-vocal.mp3",
-      "duration": 12.0,
+      "duration": 12,
       "trimStart": 0,
       "audioMode": "reference"
     }
@@ -25,7 +25,13 @@
       "id": "S01",
       "start": "00:00.000",
       "end": "00:06.000",
-      "prompt": "Write the complete English video-generation prompt for shot 1 here."
+      "prompt": "Write the complete English video-generation prompt for shot 1 here.",
+      "lyrics": "Replace with the exact lyric line covered by this shot.",
+      "singing": true,
+      "action": "Describe the performer's continuous, executable action.",
+      "emotion": "Describe the emotional state and its visible progression.",
+      "camera": "Describe shot size, camera angle, and camera movement.",
+      "image_prompt": "Optional final English image-generation prompt."
     },
     {
       "id": "S02",
