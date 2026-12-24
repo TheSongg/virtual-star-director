@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import sys
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -244,7 +245,6 @@ def main() -> int:
     if project_dir.exists():
         if not args.force:
             raise FileExistsError(f"Project folder already exists: {project_dir}. Use --force to replace it.")
-        import shutil
         shutil.rmtree(project_dir)
 
     shot_dir = project_dir / "shots"
@@ -278,6 +278,12 @@ def main() -> int:
     (project_dir / "project_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    merge_script_source = Path(__file__).resolve().parent / "merge_overlapped_shots.py"
+    if not merge_script_source.is_file():
+        raise FileNotFoundError(f"Merge helper script not found: {merge_script_source}")
+    project_scripts_dir = project_dir / "scripts"
+    project_scripts_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(merge_script_source, project_scripts_dir / merge_script_source.name)
 
     for shot in shots:
         start = shot["startFrame"] / fps
