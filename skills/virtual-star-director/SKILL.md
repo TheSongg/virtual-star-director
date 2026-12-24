@@ -389,7 +389,7 @@ For concise director-script mode, the director notes may remain Chinese, because
 
 ## 10. Automatic ComfyUI H3 project packaging and workflow export
 
-After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow from a repository-root template. The standard `mv.json` template is the default; the separate `mv_low_vram.json` template is an optional low-memory variant. Both use a TimelinePlanner output resolution of 1088 × 1920. The low-memory variant uses `MiniMaxH3FiniteSegmentVideoSampler` and writes the assembled VIDEO output directly, while leaving the standard template untouched. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
+After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow using templates bundled inside this Skill directory at `assets/templates/`. The standard `mv.json` template is the default; the separate `mv_low_vram.json` template is an optional low-memory variant. Both use a TimelinePlanner output resolution of 1088 × 1920. The low-memory variant uses `MiniMaxH3FiniteSegmentVideoSampler` and writes the assembled VIDEO output directly, while leaving the standard template untouched. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
 
 ### Required output structure
 
@@ -407,7 +407,7 @@ projects/
         └── ...
 ```
 
-- `workflow.json` is the final ComfyUI workflow. Preserve all graph nodes, links, model selections, sampler settings, LoRAs, and other workflow configuration from the root `mv.json`; only update the MiniMax H3 TimelinePlanner timeline data and its corresponding duration fields.
+- `workflow.json` is the final ComfyUI workflow. Preserve all graph nodes, links, model selections, sampler settings, LoRAs, and other workflow configuration from the selected bundled template; only update the MiniMax H3 TimelinePlanner timeline data and its corresponding duration fields.
 - Each `shots/Sxx.md` stores the approved final prompt for that shot, in playback order, together with its time range, duration, associated media-label mapping, and any additional storyboard fields supplied for that shot (for example lyrics, singing status, action, emotion, camera design, and image prompt).
 - `project_manifest.json` records the project name, media metadata, shot prompts, and time ranges used to build the workflow.
 - `README.md` summarizes the project duration, shot count, media count, and workflow location.
@@ -428,7 +428,7 @@ All `file` paths must be safe paths relative to the ComfyUI `input/` directory, 
 
 ### Workflow mapping rules
 
-1. Use the repository-root `mv.json` as the base workflow. Locate the node whose type is `MiniMaxH3TimelinePlanner`; do not hardcode a replacement graph.
+1. Use `assets/templates/mv.json` as the default base workflow, or `assets/templates/mv_low_vram.json` when low-VRAM mode is selected. Locate the node whose type is `MiniMaxH3TimelinePlanner`; do not hardcode a replacement graph.
 2. Parse the JSON string in that node's `widgets_values[3]` as the TimelineDirector timeline object.
 3. Set `segmentConfig.count` to the exact number of approved shots, `mode` to `timeline`, and `activeIndex` to `0`.
 4. Create exactly one `segmentConfig.segments[]` item per storyboard shot. Preserve shot order and write the complete final prompt into that segment's `prompt`.
@@ -448,7 +448,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
   --out-root ./projects
 ```
 
-Use `--template /path/to/mv.json` only when the template is not at the repository root. To select the low-memory template in this repository, use `--template ./mv_low_vram.json`. Use `--force` only when the user explicitly requests replacing an existing project folder.
+The standard bundled template is selected automatically. To select the bundled low-memory template, use `--template low-vram`. A custom template can still be supplied with `--template /path/to/custom.json`. Use `--force` only when the user explicitly requests replacing an existing project folder.
 
 ### Mandatory validation before delivery
 
