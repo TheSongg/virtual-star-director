@@ -9,7 +9,9 @@ storyboard shot and uploaded media metadata.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import math
 import re
 import sys
 import shutil
@@ -19,6 +21,10 @@ from typing import Any
 FPS_DEFAULT = 24
 OVERLAP_SECONDS = 0.5
 OVERLAP_FRAMES = 12  # 0.5 seconds at the fixed 24 fps.
+H3_FRAME_BASE = 5
+H3_FRAME_STEP = 17
+MIN_H3_SHOT_FRAMES = 107  # First H3-valid duration at or above 4 seconds.
+MAX_H3_SHOT_FRAMES = 345  # Last H3-valid duration at or below 15 seconds.
 MAX_IMAGES_PER_SEGMENT = 9
 MAX_AUDIOS_PER_SEGMENT = 3
 
@@ -74,8 +80,15 @@ def normalize_assets(raw_assets: Any, kind: str) -> list[dict[str, Any]]:
     return normalized
 
 
+def aligned_h3_frames_at_least(requested_frames: int) -> int:
+    """Round a requested clip length up to MiniMax H3's 5 + 17*n frame grid."""
+    requested = max(H3_FRAME_BASE, int(requested_frames))
+    n = max(0, math.ceil((requested - H3_FRAME_BASE) / H3_FRAME_STEP))
+    return H3_FRAME_BASE + H3_FRAME_STEP * n
+
+
 def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
-                    all_audio_ids: list[str]) -> list[dict[str, Any]]:
+                    all_audio_ids: list[str], target_frames: int) -> list[dict[str, Any]]:
     if not isinstance(raw_shots, list) or not raw_shots:
         raise ValueError("'shots' must be a non-empty array.")
     result = []
@@ -89,37 +102,47 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         prompt = str(raw.get("prompt") or raw.get("final_prompt") or raw.get("video_prompt") or "").strip()
         if not prompt:
             raise ValueError(f"{shot_id} has no final prompt.")
-        if "startFrame" in raw and "endFrame" in raw:
-            start_frame = int(raw["startFrame"])
-            end_frame = int(raw["endFrame"])
-        else:
-            start_sec = seconds(raw["start"]) if "start" in raw else (0 if index == 1 else (previous_end - OVERLAP_FRAMES) / fps)
-            if "end" in raw:
-                end_sec = seconds(raw["end"])
-            elif "duration" in raw:
-                end_sec = start_sec + float(raw["duration"])
-            else:
-                raise ValueError(f"{shot_id} needs 'end', 'duration', or startFrame/endFrame.")
-            start_frame = round(start_sec * fps)
-            end_frame = round(end_sec * fps)
 
-        if start_frame < 0 or end_frame <= start_frame:
-            raise ValueError(f"{shot_id} has an invalid frame range.")
+        if "startFrame" in raw:
+            start_frame = int(raw["startFrame"])
+        elif "start" in raw:
+            start_frame = round(seconds(raw["start"]) * fps)
+        else:
+            start_frame = 0 if index == 1 else previous_end - OVERLAP_FRAMES
+
+        if "duration" in raw:
+            requested_frames = round(float(raw["duration"]) * fps)
+        elif "endFrame" in raw:
+            requested_frames = int(raw["endFrame"]) - start_frame
+        elif "end" in raw:
+            requested_frames = round(seconds(raw["end"]) * fps) - start_frame
+        else:
+            raise ValueError(f"{shot_id} needs 'end', 'duration', or startFrame/endFrame.")
+
+        if index == len(raw_shots):
+            requested_frames = max(requested_frames, target_frames - start_frame)
+        generated_frames = aligned_h3_frames_at_least(requested_frames)
+        if generated_frames < MIN_H3_SHOT_FRAMES or generated_frames > MAX_H3_SHOT_FRAMES:
+            raise ValueError(
+                f"{shot_id} aligns to {generated_frames} frames ({generated_frames / fps:.3f}s). "
+                f"H3-valid clip lengths within the 4–15 second project limit are "
+                f"{MIN_H3_SHOT_FRAMES}–{MAX_H3_SHOT_FRAMES} frames."
+            )
+
+        if start_frame < 0:
+            raise ValueError(f"{shot_id} has a negative source start frame.")
         if index == 1 and start_frame != 0:
-            raise ValueError("The first shot must start at 00:00.000 (frame 0).")
+            raise ValueError("The first shot must start at source frame 0.")
         if index > 1:
             expected_start = previous_end - OVERLAP_FRAMES
             if start_frame != expected_start:
                 actual_overlap = (previous_end - start_frame) / fps
                 raise ValueError(
-                    f"{shot_id} must overlap the previous shot by exactly "
-                    f"{OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames at {fps} fps). "
-                    f"Expected start frame {expected_start}, received {start_frame} "
+                    f"{shot_id} must start exactly {OVERLAP_SECONDS:.3f}s "
+                    f"({OVERLAP_FRAMES} frames) before the previous generated clip ends. "
+                    f"Expected frame {expected_start}, received {start_frame} "
                     f"(actual overlap {actual_overlap:.3f}s)."
                 )
-        duration = (end_frame - start_frame) / fps
-        if not 4.0 <= duration <= 15.0:
-            raise ValueError(f"{shot_id} duration is {duration:.3f}s; each shot must be 4–15 seconds.")
 
         image_ids = raw.get("image_ids", all_image_ids)
         audio_ids = raw.get("audio_ids", all_audio_ids)
@@ -136,11 +159,14 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         if len(audio_ids) > MAX_AUDIOS_PER_SEGMENT:
             raise ValueError(f"{shot_id} assigns {len(audio_ids)} audios; TimelineDirector supports at most {MAX_AUDIOS_PER_SEGMENT} per segment.")
 
+        end_frame = start_frame + generated_frames
         result.append({
             "id": shot_id,
             "startFrame": start_frame,
             "endFrame": end_frame,
-            "duration": duration,
+            "duration": generated_frames / fps,
+            "generated_frames": generated_frames,
+            "requested_frames": requested_frames,
             "overlap_with_previous_frames": OVERLAP_FRAMES if index > 1 else 0,
             "overlap_with_next_frames": OVERLAP_FRAMES if index < len(raw_shots) else 0,
             "prompt": prompt,
@@ -156,7 +182,57 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             },
         })
         previous_end = end_frame
+    if previous_end < target_frames:
+        raise ValueError(
+            f"Generated clips cover {previous_end} frames, shorter than the requested "
+            f"song duration of {target_frames} frames. Increase the final shot duration."
+        )
     return result
+
+
+def build_single_shot_workflow(template_workflow: dict[str, Any], shot: dict[str, Any],
+                               images: list[dict[str, Any]],
+                               audios: list[dict[str, Any]], fps: int) -> dict[str, Any]:
+    """Create an independent H3 workflow for one shot, without native H3 overlap."""
+    workflow = copy.deepcopy(template_workflow)
+    planner = next((node for node in workflow.get("nodes", [])
+                    if node.get("type") == "MiniMaxH3TimelinePlanner"), None)
+    if planner is None:
+        raise ValueError("The template does not contain a MiniMaxH3TimelinePlanner node.")
+    widgets = planner.get("widgets_values")
+    if not isinstance(widgets, list) or len(widgets) < 4:
+        raise ValueError("Planner node widgets_values does not match the expected mv.json layout.")
+
+    image_by_id = {asset["id"]: asset for asset in images}
+    audio_by_id = {asset["id"]: asset for asset in audios}
+    shot_images = [copy.deepcopy(image_by_id[key]) for key in shot["images"]]
+    shot_audios = []
+    for key in shot["audios"]:
+        asset = copy.deepcopy(audio_by_id[key])
+        asset["trimStart"] = float(asset.get("trimStart") or 0.0) + shot["startFrame"] / fps
+        asset["duration"] = shot["duration"]
+        shot_audios.append(asset)
+
+    timeline = json.loads(widgets[3])
+    timeline["fps"] = fps
+    timeline["globalPrompt"] = shot["prompt"]
+    timeline["images"] = shot_images
+    timeline["audios"] = shot_audios
+    timeline["selection"] = {"start": 0.0, "duration": shot["duration"]}
+    timeline["segmentConfig"] = {
+        **(timeline.get("segmentConfig") or {}),
+        "count": 0,
+        "mode": "timeline",
+        "activeIndex": 0,
+        "segments": [],
+    }
+    widgets[2] = shot["duration"]
+    widgets[3] = json.dumps(timeline, ensure_ascii=False, separators=(",", ":"))
+    planner["widgets_values"] = widgets
+    named = planner.setdefault("widgets_values_named", {})
+    named["generation_seconds"] = shot["duration"]
+    named["timeline_data"] = widgets[3]
+    return workflow
 
 
 def main() -> int:
