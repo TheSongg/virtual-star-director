@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 FPS_DEFAULT = 24
+OVERLAP_SECONDS = 0.5
+OVERLAP_FRAMES = 12  # 0.5 seconds at the fixed 24 fps.
 MAX_IMAGES_PER_SEGMENT = 9
 MAX_AUDIOS_PER_SEGMENT = 3
 
@@ -104,12 +106,16 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             raise ValueError(f"{shot_id} has an invalid frame range.")
         if index == 1 and start_frame != 0:
             raise ValueError("The first shot must start at 00:00.000 (frame 0).")
-        if index > 1 and start_frame != previous_end:
-            raise ValueError(
-                f"{shot_id} is not contiguous: starts at frame {start_frame}, "
-                f"but the previous shot ends at frame {previous_end}. "
-                "Adjust the storyboard timecodes; do not silently create gaps or overlaps."
-            )
+        if index > 1:
+            expected_start = previous_end - OVERLAP_FRAMES
+            if start_frame != expected_start:
+                actual_overlap = (previous_end - start_frame) / fps
+                raise ValueError(
+                    f"{shot_id} must overlap the previous shot by exactly "
+                    f"{OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames at {fps} fps). "
+                    f"Expected start frame {expected_start}, received {start_frame} "
+                    f"(actual overlap {actual_overlap:.3f}s)."
+                )
         duration = (end_frame - start_frame) / fps
         if not 4.0 <= duration <= 15.0:
             raise ValueError(f"{shot_id} duration is {duration:.3f}s; each shot must be 4–15 seconds.")
@@ -134,6 +140,8 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             "startFrame": start_frame,
             "endFrame": end_frame,
             "duration": duration,
+            "overlap_with_previous_frames": OVERLAP_FRAMES if index > 1 else 0,
+            "overlap_with_next_frames": OVERLAP_FRAMES if index < len(raw_shots) else 0,
             "prompt": prompt,
             "images": image_ids,
             "audios": audio_ids,
@@ -187,8 +195,13 @@ def main() -> int:
 
     images = normalize_assets(manifest.get("images", []), "images")
     audios = normalize_assets(manifest.get("audios", []), "audios")
+    if fps != FPS_DEFAULT:
+        raise ValueError(f"Frame rate is fixed at {FPS_DEFAULT} fps; received {fps}.")
     shots = normalize_shots(manifest.get("shots"), fps,
                             [x["id"] for x in images], [x["id"] for x in audios])
+    expected_output_frames = shots[-1]["endFrame"] - OVERLAP_FRAMES * (len(shots) - 1)
+    if expected_output_frames <= 0:
+        raise ValueError("Overlapping shot ranges produce a non-positive final duration.")
 
     planner = next((n for n in workflow.get("nodes", [])
                     if n.get("type") == "MiniMaxH3TimelinePlanner"), None)
@@ -238,6 +251,29 @@ def main() -> int:
 
     shot_dir = project_dir / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
+
+    merge_plan = {
+        "fps": FPS_DEFAULT,
+        "overlap_seconds": OVERLAP_SECONDS,
+        "overlap_frames": OVERLAP_FRAMES,
+        "merge_policy": "Keep the first shot in full; trim exactly 12 leading frames from every subsequent shot; concatenate without crossfade or speed change.",
+        "expected_output_frames": expected_output_frames,
+        "expected_output_duration_seconds": expected_output_frames / FPS_DEFAULT,
+        "shots": [
+            {
+                "id": shot["id"],
+                "generated_frames": shot["endFrame"] - shot["startFrame"],
+                "trim_start_frames": 0 if index == 0 else OVERLAP_FRAMES,
+                "kept_frames": (shot["endFrame"] - shot["startFrame"]) - (0 if index == 0 else OVERLAP_FRAMES),
+                "timeline_start_frame": shot["startFrame"],
+                "timeline_end_frame_exclusive": shot["endFrame"],
+            }
+            for index, shot in enumerate(shots)
+        ],
+    }
+    (project_dir / "merge_plan.json").write_text(
+        json.dumps(merge_plan, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+    )
     (project_dir / "workflow.json").write_text(
         json.dumps(workflow, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -269,7 +305,9 @@ def main() -> int:
             f"# {shot['id']}\n\n"
             f"- Start: {start:.3f}s (frame {shot['startFrame']})\n"
             f"- End: {end:.3f}s (exclusive, frame {shot['endFrame']})\n"
-            f"- Duration: {duration:.3f}s\n\n"
+            f"- Duration: {duration:.3f}s (includes overlap handles)\n"
+            f"- Incoming overlap: {shot['overlap_with_previous_frames']} frames\n"
+            f"- Outgoing overlap: {shot['overlap_with_next_frames']} frames\n\n"
             "## Image reference mapping\n\n"
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
             "## Audio reference mapping\n\n"
@@ -284,12 +322,15 @@ def main() -> int:
         f"# {project_name}",
         "",
         f"- Shots: {len(shots)}",
-        f"- Frame rate: {fps} fps",
-        f"- Total duration: {shots[-1]['endFrame'] / fps:.3f}s",
+        f"- Frame rate: {fps} fps (fixed)",
+        f"- Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)",
+        f"- Final merged duration: {expected_output_frames / fps:.3f}s",
+        f"- Merge plan: merge_plan.json",
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
         "- Workflow: workflow.json",
         "- Shot documents: shots/",
+        "- Merge helper: python scripts/merge_overlapped_shots.py --plan merge_plan.json --clips <S01.mp4> <S02.mp4> ... --output final.mp4 [--audio song.wav]",
         "",
         "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in project_manifest.json.",
         "",
@@ -298,6 +339,9 @@ def main() -> int:
     print(f"Created project: {project_dir}")
     print(f"Workflow: {project_dir / 'workflow.json'}")
     print(f"Shot documents: {len(shots)}")
+    print(f"Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)")
+    print(f"Final merged duration: {expected_output_frames / fps:.3f}s")
+    print(f"Merge plan: {project_dir / 'merge_plan.json'}")
     print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
     return 0
 
