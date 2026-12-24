@@ -4,7 +4,7 @@
 
 The first clip is kept in full. Exactly 12 leading frames are removed from each
 subsequent clip, then the clips are concatenated at constant 24 fps. No crossfade
-or speed change is applied. The optional song audio is muxed once at timeline 0.
+or speed change is applied. The original full-song audio is muxed once at timeline 0.
 """
 from __future__ import annotations
 
