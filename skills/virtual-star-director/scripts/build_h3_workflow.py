@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Build a project folder and a ComfyUI MiniMax H3 TimelineDirector workflow.
+
+The root mv.json is the authoritative ComfyUI graph template. A manifest contains
+the final prompt for each approved storyboard shot and uploaded media metadata.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+FPS_DEFAULT = 24
+MAX_IMAGES_PER_SEGMENT = 9
+MAX_AUDIOS_PER_SEGMENT = 3
+
+
+def slugify(value: str) -> str:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", value.strip()).strip("-._")
+    return slug or "mv-project"
+
+
+def seconds(value: Any) -> float:
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip()
+    if not text:
+        raise ValueError("Empty time value.")
+    if re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return float(text)
+    parts = text.split(":")
+    if len(parts) == 2:
+        minutes, sec = parts
+        return int(minutes) * 60 + float(sec)
+    if len(parts) == 3:
+        hours, minutes, sec = parts
+        return int(hours) * 3600 + int(minutes) * 60 + float(sec)
+    raise ValueError(f"Unsupported time value: {value!r}. Use seconds, MM:SS.mmm, or HH:MM:SS.mmm.")
+
+
+def normalize_assets(raw_assets: Any, kind: str) -> list[dict[str, Any]]:
+    if raw_assets is None:
+        return []
+    if not isinstance(raw_assets, list):
+        raise ValueError(f"'{kind}' must be a JSON array.")
+    normalized = []
+    seen = set()
+    for index, raw in enumerate(raw_assets, start=1):
+        if not isinstance(raw, dict):
+            raise ValueError(f"{kind}[{index - 1}] must be an object.")
+        asset = dict(raw)
+        asset_id = str(asset.get("id") or f"{kind[:-1]}-{index:03d}")
+        file_path = str(asset.get("file") or "").strip()
+        if not file_path:
+            raise ValueError(f"{kind}[{index - 1}] is missing 'file'. Use a path relative to ComfyUI/input.")
+        if asset_id in seen:
+            raise ValueError(f"Duplicate {kind} asset id: {asset_id}")
+        seen.add(asset_id)
+        asset["id"] = asset_id
+        asset.setdefault("name", Path(file_path).name)
+        asset["file"] = file_path.replace("\\", "/")
+        normalized.append(asset)
+    return normalized
+
+
+def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
+                    all_audio_ids: list[str]) -> list[dict[str, Any]]:
+    if not isinstance(raw_shots, list) or not raw_shots:
+        raise ValueError("'shots' must be a non-empty array.")
+    result = []
+    previous_end = 0
+    for index, raw in enumerate(raw_shots, start=1):
+        if not isinstance(raw, dict):
+            raise ValueError(f"shots[{index - 1}] must be an object.")
+        shot_id = str(raw.get("id") or f"S{index:02d}")
+        prompt = str(raw.get("prompt") or raw.get("final_prompt") or "").strip()
+        if not prompt:
+            raise ValueError(f"{shot_id} has no final prompt.")
+        if "startFrame" in raw and "endFrame" in raw:
+            start_frame = int(raw["startFrame"])
+            end_frame = int(raw["endFrame"])
+        else:
+            start_sec = seconds(raw["start"]) if "start" in raw else previous_end / fps
+            if "end" in raw:
+                end_sec = seconds(raw["end"])
+            elif "duration" in raw:
+                end_sec = start_sec + float(raw["duration"])
+            else:
+                raise ValueError(f"{shot_id} needs 'end', 'duration', or startFrame/endFrame.")
+            start_frame = round(start_sec * fps)
+            end_frame = round(end_sec * fps)
+
+        if start_frame < 0 or end_frame <= start_frame:
+            raise ValueError(f"{shot_id} has an invalid frame range.")
+        if index == 1 and start_frame != 0:
+            raise ValueError("The first shot must start at 00:00.000 (frame 0).")
+        if index > 1 and start_frame != previous_end:
+            raise ValueError(
+                f"{shot_id} is not contiguous: starts at frame {start_frame}, "
+                f"but the previous shot ends at frame {previous_end}. "
+                "Adjust the storyboard timecodes; do not silently create gaps or overlaps."
+            )
+        duration = (end_frame - start_frame) / fps
+        if not 4.0 <= duration <= 15.0:
+            raise ValueError(f"{shot_id} duration is {duration:.3f}s; each shot must be 4–15 seconds.")
+
+        image_ids = raw.get("image_ids", all_image_ids)
+        audio_ids = raw.get("audio_ids", all_audio_ids)
+        if not isinstance(image_ids, list) or not isinstance(audio_ids, list):
+            raise ValueError(f"{shot_id}: image_ids and audio_ids must be arrays.")
+        image_ids = [str(x) for x in image_ids]
+        audio_ids = [str(x) for x in audio_ids]
+        unknown_images = sorted(set(image_ids) - set(all_image_ids))
+        unknown_audios = sorted(set(audio_ids) - set(all_audio_ids))
+        if unknown_images or unknown_audios:
+            raise ValueError(f"{shot_id} references unknown media ids: images={unknown_images}, audios={unknown_audios}.")
+        if len(image_ids) > MAX_IMAGES_PER_SEGMENT:
+            raise ValueError(f"{shot_id} assigns {len(image_ids)} images; TimelineDirector supports at most {MAX_IMAGES_PER_SEGMENT} per segment.")
+        if len(audio_ids) > MAX_AUDIOS_PER_SEGMENT:
+            raise ValueError(f"{shot_id} assigns {len(audio_ids)} audios; TimelineDirector supports at most {MAX_AUDIOS_PER_SEGMENT} per segment.")
+
+        result.append({
+            "id": shot_id,
+            "startFrame": start_frame,
+            "endFrame": end_frame,
+            "duration": duration,
+            "prompt": prompt,
+            "images": image_ids,
+            "audios": audio_ids,
+        })
+        previous_end = end_frame
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build a ComfyUI H3 workflow and per-shot project documents.")
+    parser.add_argument("--manifest", required=True, help="Storyboard/project manifest JSON.")
+    parser.add_argument("--template", default="", help="Workflow template; defaults to repository-root mv.json.")
+    parser.add_argument("--out-root", default="projects", help="Output directory for project folders (default: ./projects).")
+    parser.add_argument("--force", action="store_true", help="Replace an existing project folder.")
+    args = parser.parse_args()
+
+    manifest_path = Path(args.manifest).expanduser().resolve()
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Manifest not found: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    repo_root = Path(__file__).resolve().parents[3]
+    template_path = Path(args.template).expanduser().resolve() if args.template else repo_root / "mv.json"
+    if not template_path.is_file():
+        raise FileNotFoundError(f"Workflow template not found: {template_path}")
+    workflow = json.loads(template_path.read_text(encoding="utf-8"))
+
+    project_name = str(manifest.get("project_name") or "").strip()
+    if not project_name:
+        raise ValueError("Manifest must contain 'project_name'.")
+    fps = int(manifest.get("fps", FPS_DEFAULT))
+    if fps != FPS_DEFAULT:
+        raise ValueError(f"This MiniMax H3 template is configured for {FPS_DEFAULT} fps; received {fps}.")
+
+    images = normalize_assets(manifest.get("images", []), "images")
+    audios = normalize_assets(manifest.get("audios", []), "audios")
+    shots = normalize_shots(manifest.get("shots"), fps,
+                            [x["id"] for x in images], [x["id"] for x in audios])
+
+    planner = next((n for n in workflow.get("nodes", [])
+                    if n.get("type") == "MiniMaxH3TimelinePlanner"), None)
+    if planner is None:
+        raise ValueError("The template does not contain a MiniMaxH3TimelinePlanner node.")
+    widgets = planner.get("widgets_values")
+    if not isinstance(widgets, list) or len(widgets) < 4:
+        raise ValueError("Planner node widgets_values does not match the expected mv.json layout.")
+
+    timeline = json.loads(widgets[3])
+    timeline["fps"] = fps
+    timeline["globalPrompt"] = ""
+    timeline["images"] = images
+    timeline["audios"] = audios
+    timeline["selection"] = {
+        "start": shots[0]["startFrame"] / fps,
+        "duration": shots[0]["duration"],
+    }
+    timeline["segmentConfig"] = {
+        **(timeline.get("segmentConfig") or {}),
+        "count": len(shots),
+        "mode": "timeline",
+        "activeIndex": 0,
+        "segments": [{
+            "startFrame": shot["startFrame"],
+            "endFrame": shot["endFrame"],
+            "images": shot["images"],
+            "audios": shot["audios"],
+            "prompt": shot["prompt"],
+        } for shot in shots],
+    }
+
+    widgets[2] = shots[0]["duration"]
+    widgets[3] = json.dumps(timeline, ensure_ascii=False, separators=(",", ":"))
+    planner["widgets_values"] = widgets
+    named = planner.setdefault("widgets_values_named", {})
+    named["generation_seconds"] = shots[0]["duration"]
+    named["timeline_data"] = widgets[3]
+
+    out_root = Path(args.out_root).expanduser().resolve()
+    project_dir = out_root / slugify(project_name)
+    if project_dir.exists():
+        if not args.force:
+            raise FileExistsError(f"Project folder already exists: {project_dir}. Use --force to replace it.")
+        import shutil
+        shutil.rmtree(project_dir)
+
+    shot_dir = project_dir / "shots"
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    (project_dir / "workflow.json").write_text(
+        json.dumps(workflow, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (project_dir / "project_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    for shot in shots:
+        start = shot["startFrame"] / fps
+        end = shot["endFrame"] / fps
+        duration = shot["duration"]
+        doc = (
+            f"# {shot['id']}\n\n"
+            f"- Start: {start:.3f}s (frame {shot['startFrame']})\n"
+            f"- End: {end:.3f}s (exclusive, frame {shot['endFrame']})\n"
+            f"- Duration: {duration:.3f}s\n"
+            f"- Image references: {', '.join(shot['images']) or 'None'}\n"
+            f"- Audio references: {', '.join(shot['audios']) or 'None'}\n\n"
+            "## Final video-generation prompt\n\n"
+            f"{shot['prompt']}\n"
+        )
+        (shot_dir / f"{shot['id']}.md").write_text(doc, encoding="utf-8")
+
+    summary = [
+        f"# {project_name}",
+        "",
+        f"- Shots: {len(shots)}",
+        f"- Frame rate: {fps} fps",
+        f"- Total duration: {shots[-1]['endFrame'] / fps:.3f}s",
+        f"- Images: {len(images)}",
+        f"- Audios: {len(audios)}",
+        "- Workflow: workflow.json",
+        "- Shot documents: shots/",
+        "",
+        "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in project_manifest.json.",
+        "",
+    ]
+    (project_dir / "README.md").write_text("\n".join(summary), encoding="utf-8")
+    print(f"Created project: {project_dir}")
+    print(f"Workflow: {project_dir / 'workflow.json'}")
+    print(f"Shot documents: {len(shots)}")
+    print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (ValueError, FileNotFoundError, FileExistsError, KeyError, json.JSONDecodeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(2)
