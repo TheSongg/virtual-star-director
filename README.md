@@ -124,10 +124,10 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 生成完成后，将各分镜 MP4 按 manifest 顺序准备好。打包脚本会把 `merge_overlapped_shots.py` 一并复制到生成项目的 `scripts/` 目录。在生成项目目录中执行以下命令。合并脚本会检查每段视频确实为 24 FPS 且帧数与计划一致，保留 S01 全部帧，并从 S02 及后续分镜开头各裁掉 12 帧，再直接拼接。可选地将整首歌曲音频从 00:00 只 mux 一次：
 
 ```bash
-python scripts/merge_overlapped_shots.py \\
-  --plan merge_plan.json \\
-  --clips ../renders/S01.mp4 ../renders/S02.mp4 ../renders/S03.mp4 \\
-  --audio ../song.wav \\
+python scripts/merge_overlapped_shots.py \
+  --plan merge_plan.json \
+  --clips ../renders/S01.mp4 ../renders/S02.mp4 ../renders/S03.mp4 \
+  --audio ../song.wav \
   --output ../final.mp4
 ```
 
