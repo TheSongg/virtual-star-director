@@ -82,7 +82,7 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         shot_id = str(raw.get("id") or f"S{index:02d}")
         if not re.fullmatch(r"[A-Za-z0-9_-]+", shot_id):
             raise ValueError(f"Invalid shot id {shot_id!r}; use letters, numbers, underscores, or hyphens.")
-        prompt = str(raw.get("prompt") or raw.get("final_prompt") or "").strip()
+        prompt = str(raw.get("prompt") or raw.get("final_prompt") or raw.get("video_prompt") or "").strip()
         if not prompt:
             raise ValueError(f"{shot_id} has no final prompt.")
         if "startFrame" in raw and "endFrame" in raw:
@@ -136,6 +136,14 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             "prompt": prompt,
             "images": image_ids,
             "audios": audio_ids,
+            "metadata": {
+                key: value for key, value in raw.items()
+                if key not in {
+                    "id", "prompt", "final_prompt", "video_prompt",
+                    "start", "end", "duration", "startFrame", "endFrame",
+                    "image_ids", "audio_ids",
+                }
+            },
         })
         previous_end = end_frame
     return result
@@ -241,6 +249,12 @@ def main() -> int:
             f"- <Audio {i}>: {asset_id} ({audio_by_id[asset_id].get('name') or audio_by_id[asset_id]['file']})"
             for i, asset_id in enumerate(shot["audios"], start=1)
         ]
+        metadata_sections = []
+        for key, value in shot["metadata"].items():
+            heading = str(key).replace("_", " ").strip().title()
+            body = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
+            metadata_sections.append(f"## {heading}\n\n{body}\n")
+        metadata_text = "\n".join(metadata_sections)
         doc = (
             f"# {shot['id']}\n\n"
             f"- Start: {start:.3f}s (frame {shot['startFrame']})\n"
@@ -250,6 +264,7 @@ def main() -> int:
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
             "## Audio reference mapping\n\n"
             f"{chr(10).join(audio_map) if audio_map else '- None'}\n\n"
+            f"{metadata_text}"
             "## Final video-generation prompt\n\n"
             f"{shot['prompt']}\n"
         )
