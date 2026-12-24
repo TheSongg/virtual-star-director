@@ -92,7 +92,7 @@ Skill 内置两个独立工作流模板，均使用 **1088 × 1920** 分辨率�
 
 ### 长视频与显存限制
 
-自动打包器为每个分镜导出独立 H3 workflow，不会把整首歌曲放进同一个长时间轴。长歌曲会产生多个逐镜 workflow，需逐镜生成后再统一合并。每个单镜仍受 GPU 显存、模型、分辨率和采样参数影响；应先在目标机器上验证单镜 workflow 的显存占用。
+自动打包器为每个分镜导出独立 H3 workflow，不会把整首歌曲放进同一个长时间轴。长歌曲会产生多个逐镜 workflow，逐镜生成后由 ComfyUI H3 Long Video / H3LVUnified 控制器统一编辑和合并。每个单镜仍受 GPU 显存、模型、分辨率和采样参数影响；应先在目标机器上验证单镜 workflow 的显存占用。
 
 H3 片段长度必须符合 `5 + 17*n` 帧网格；在 4–15 秒范围内可用长度为 107–345 帧（约 4.458–14.375 秒）。打包器会向上对齐请求时长，并确保生成窗口覆盖确认的歌曲总时长；它不计算最终裁帧数。最终 `edit_start_frame`、`edit_frames`、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器负责。打包器只导出 workflow，不会自动排队或启动 ComfyUI 生成任务。独立生成的重叠区只保证时间/动作描述对应，不保证两次生成的像素逐帧一致；最终剪辑前必须在 ComfyUI 中检查接缝。当前打包器不会自动提取上一镜末帧作为下一镜参考。
 
@@ -124,6 +124,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 将逐镜 workflow 导入 ComfyUI 并生成片段后，使用 ComfyUI 的 H3 Long Video / `H3LVUnified` 项目控制器完成最终编辑和合并。控制器负责设置或计算 `edit_start_frame`、`edit_frames`，决定每段视频的保留范围、实际裁帧数量和最终输出帧数，并完成拼接与原曲音频合成。Skill 不生成 `merge_plan.json`，不提供独立 FFmpeg 合并脚本，也不把 12 帧共享区间当作固定删除数量。
 
 ComfyUI 项目控制器：[ComfyUI-H3-LongVideo](https://github.com/Zzz1phyrf/ComfyUI-H3-LongVideo)。最终合并前需在 ComfyUI 预览并检查相邻分镜接缝。
+
 运行打包器单元测试：
 
 ```bash
