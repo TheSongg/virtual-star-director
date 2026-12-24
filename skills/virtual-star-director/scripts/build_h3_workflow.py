@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build independent per-shot ComfyUI MiniMax H3 workflows and an exact overlap merge plan.
+"""Build independent per-shot ComfyUI MiniMax H3 workflows and ComfyUI edit handoff metadata.
 
-The standard and low-VRAM ComfyUI graph templates are bundled in this Skill's
-assets/templates directory. A manifest contains the final prompt for each approved
-storyboard shot and uploaded media metadata.
+The Skill defines storyboard timing and shared overlap references only. ComfyUI owns
+edit_start_frame, edit_frames, final frame count, trimming, and final assembly.
 """
 from __future__ import annotations
 
@@ -110,8 +109,9 @@ def overlap_prompt_instruction(shot: dict[str, Any], index: int,
             f"Incoming shared overlap: [{frame_timecode(start, fps)}, {frame_timecode(end, fps)}) "
             f"(source frames {start}–{end}, {OVERLAP_FRAMES} frames / {OVERLAP_SECONDS:.3f}s). "
             "This is exactly the same source-time interval as the previous clip's outgoing overlap. "
-            "Continue the same action and audio phase; these first 12 frames are removed from this "
-            "clip during final assembly."
+            "Continue the same action and audio phase. This is a shared generation handle, not a trim command. "
+            "ComfyUI controls the final retained range through its edit_start_frame and edit_frames settings; "
+            "do not assume that exactly 12 frames will be removed."
         )
     else:
         lines.append("There is no incoming overlap; this first clip begins at source frame 0.")
@@ -123,12 +123,12 @@ def overlap_prompt_instruction(shot: dict[str, Any], index: int,
             f"(source frames {start}–{end}, {OVERLAP_FRAMES} frames / {OVERLAP_SECONDS:.3f}s). "
             "The next clip must begin at this exact source frame interval. Preserve the same pose, "
             "action phase, gaze, prop state, environment, lighting, camera direction and audio phase. "
-            "Keep these final 12 frames in this clip; the duplicate incoming copy is removed from "
-            "the next clip."
+            "Keep this shared generation handle available. ComfyUI controls the final retained range through "
+            "its edit_start_frame and edit_frames settings; this prompt does not prescribe a trim count."
         )
     else:
         lines.append(
-            "There is no outgoing overlap; the final clip is trimmed at the confirmed song-end frame."
+            "There is no outgoing shared handle. ComfyUI controls the final retained end according to the confirmed song duration."
         )
     return " ".join(lines)
 
@@ -151,7 +151,7 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         if prompt.count("{{OVERLAP_HANDLE_INSTRUCTION}}") != 1:
             raise ValueError(
                 f"{shot_id} prompt must contain {{OVERLAP_HANDLE_INSTRUCTION}} exactly once; "
-                "the builder replaces it with exact absolute overlap timecodes and frame ranges."
+                "the builder replaces it with shared source-time ranges; ComfyUI determines final edit ranges and trim counts."
             )
 
         if "startFrame" in raw:
@@ -218,8 +218,8 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             "duration": generated_frames / fps,
             "generated_frames": generated_frames,
             "requested_frames": requested_frames,
-            "overlap_with_previous_frames": OVERLAP_FRAMES if index > 1 else 0,
-            "overlap_with_next_frames": OVERLAP_FRAMES if index < len(raw_shots) else 0,
+            "incoming_shared_overlap_frames": OVERLAP_FRAMES if index > 1 else 0,
+            "outgoing_shared_overlap_frames": OVERLAP_FRAMES if index < len(raw_shots) else 0,
             "prompt": prompt,
             "images": image_ids,
             "audios": audio_ids,
@@ -339,15 +339,11 @@ def main() -> int:
     shots = normalize_shots(manifest.get("shots"), fps,
                             [x["id"] for x in images], [x["id"] for x in audios], target_frames)
     generated_output_frames = shots[-1]["endFrame"]
-    final_tail_trim_frames = generated_output_frames - target_frames
-    if len(shots) > 1:
-        last_unique_frames = shots[-1]["generated_frames"] - OVERLAP_FRAMES - final_tail_trim_frames
-        if last_unique_frames < MIN_H3_SHOT_FRAMES - OVERLAP_FRAMES:
-            raise ValueError(
-                "The final shot would retain less than 4 seconds of unique content after "
-                "the 12-frame overlap and song-end trim. Merge its story beat into the previous shot."
-            )
-    expected_output_frames = target_frames
+    if generated_output_frames < target_frames:
+        raise ValueError(
+            "Generated shot windows do not cover the confirmed audio duration. "
+            "Extend the final shot; ComfyUI will determine the final retained frame range."
+        )
 
 
 
@@ -361,41 +357,39 @@ def main() -> int:
     shot_dir = project_dir / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
 
-    merge_plan = {
+    comfyui_edit_control = {
+        "owner": "ComfyUI",
+        "controller": "ComfyUI-H3-LongVideo / H3LVUnified",
         "fps": FPS_DEFAULT,
-        "overlap_seconds": OVERLAP_SECONDS,
-        "overlap_frames": OVERLAP_FRAMES,
-        "merge_policy": "Keep the first shot in full; trim exactly 12 leading frames from every subsequent shot; concatenate without crossfade or speed change.",
-        "expected_output_frames": expected_output_frames,
-        "expected_output_duration_seconds": expected_output_frames / FPS_DEFAULT,
-        "generated_output_frames_before_final_trim": generated_output_frames,
-        "final_tail_trim_frames": final_tail_trim_frames,
+        "shared_overlap_seconds": OVERLAP_SECONDS,
+        "shared_overlap_reference_frames": OVERLAP_FRAMES,
+        "edit_start_frame": None,
+        "edit_frames": None,
+        "final_output_frames": None,
+        "trim_and_assembly_policy": "ComfyUI-controlled",
+        "note": (
+            "The Skill provides generation windows and shared overlap references only. "
+            "ComfyUI determines edit_start_frame, edit_frames, retained clip ranges, final "
+            "frame count, trimming, and final assembly. Null fields are intentionally unset."
+        ),
         "shots": [
             {
                 "id": shot["id"],
-                "generated_frames": shot["generated_frames"],
-                "trim_start_frames": 0 if index == 0 else OVERLAP_FRAMES,
-                "trim_end_frames": final_tail_trim_frames if index == len(shots) - 1 else 0,
-                "kept_frames": shot["generated_frames"] - (0 if index == 0 else OVERLAP_FRAMES) - (final_tail_trim_frames if index == len(shots) - 1 else 0),
                 "source_start_frame": shot["startFrame"],
                 "source_end_frame_exclusive": shot["endFrame"],
+                "generated_frames": shot["generated_frames"],
+                "incoming_shared_overlap_frames": shot["incoming_shared_overlap_frames"],
+                "outgoing_shared_overlap_frames": shot["outgoing_shared_overlap_frames"],
             }
-            for index, shot in enumerate(shots)
+            for shot in shots
         ],
     }
-    (project_dir / "merge_plan.json").write_text(
-        json.dumps(merge_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    (project_dir / "comfyui_edit_control.json").write_text(
+        json.dumps(comfyui_edit_control, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (project_dir / "project_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    merge_script_source = Path(__file__).resolve().parent / "merge_overlapped_shots.py"
-    if not merge_script_source.is_file():
-        raise FileNotFoundError(f"Merge helper script not found: {merge_script_source}")
-    project_scripts_dir = project_dir / "scripts"
-    project_scripts_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(merge_script_source, project_scripts_dir / merge_script_source.name)
-
     workflows_dir = project_dir / "workflows"
     workflows_dir.mkdir(parents=True, exist_ok=True)
     generated_workflows = []
@@ -438,16 +432,17 @@ def main() -> int:
             f"- Source audio start: {start:.3f}s (frame {shot['startFrame']})\n"
             f"- Generated clip end: {end:.3f}s (exclusive, source frame {shot['endFrame']})\n"
             f"- H3-aligned generated duration: {duration:.3f}s ({shot['generated_frames']} frames)\n"
-            f"- Incoming overlap to trim: {shot['overlap_with_previous_frames']} frames"
+            f"- Incoming shared overlap reference: {shot['incoming_shared_overlap_frames']} frames"
             + (f" ({frame_timecode(shot['incoming_overlap_start_frame'], fps)}–{frame_timecode(shot['incoming_overlap_end_frame'], fps)}, "
                f"source frames [{shot['incoming_overlap_start_frame']}, {shot['incoming_overlap_end_frame']})"
                if shot["incoming_overlap_start_frame"] is not None else " (none; first clip)")
             + "\n"
-            + f"- Outgoing shared handle: {shot['overlap_with_next_frames']} frames"
+            + f"- Outgoing shared overlap reference: {shot['outgoing_shared_overlap_frames']} frames"
             + (f" ({frame_timecode(shot['outgoing_overlap_start_frame'], fps)}–{frame_timecode(shot['outgoing_overlap_end_frame'], fps)}, "
                f"source frames [{shot['outgoing_overlap_start_frame']}, {shot['outgoing_overlap_end_frame']})"
                if shot["outgoing_overlap_start_frame"] is not None else " (none; last clip)")
             + "\n"
+            + "- Final edit range and trim count: controlled by ComfyUI; not specified by this Skill.\n"
             + f"- Workflow: workflows/{shot['id']}.json\n\n"
             "## Image reference mapping\n\n"
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
@@ -464,17 +459,17 @@ def main() -> int:
         "",
         f"- Shots: {len(shots)}",
         f"- Frame rate: {fps} fps (fixed)",
-        f"- Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)",
-        f"- Final merged duration: {expected_output_frames / fps:.3f}s",
-        f"- Generated duration before final tail trim: {generated_output_frames / fps:.3f}s",
-        f"- Final tail trim: {final_tail_trim_frames} frames",
-        f"- Merge plan: merge_plan.json",
+        f"- Adjacent-shot shared overlap reference: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)",
+        "- Final edit ranges, trim counts, retained frames, and final assembly: controlled by ComfyUI.",
+        "- ComfyUI edit-control handoff: comfyui_edit_control.json",
+        f"- Generated source coverage: {generated_output_frames / fps:.3f}s",
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
         "- First-shot workflow shortcut: workflow.json",
         "- Independent workflows: workflows/",
         "- Shot documents: shots/",
-        "- Run from this project directory: python scripts/merge_overlapped_shots.py --plan merge_plan.json --clips <S01.mp4> <S02.mp4> ... --audio <full-song-audio.wav> --output final.mp4",
+        "",
+        "The Skill does not generate a trim plan or perform final merging. Use the ComfyUI H3 Long Video / H3LVUnified project controller to set edit_start_frame and edit_frames, trim each generated take, and assemble the final video at 24 fps.",
         "",
         "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in project_manifest.json.",
         "",
@@ -484,8 +479,8 @@ def main() -> int:
     print(f"Workflow: {project_dir / 'workflow.json'}")
     print(f"Shot documents: {len(shots)}")
     print(f"Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)")
-    print(f"Final merged duration: {expected_output_frames / fps:.3f}s")
-    print(f"Merge plan: {project_dir / 'merge_plan.json'}")
+    print(f"Generated source coverage: {generated_output_frames / fps:.3f}s")
+    print(f"ComfyUI edit-control handoff: {project_dir / 'comfyui_edit_control.json'}")
     print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
     return 0
 
