@@ -18,7 +18,9 @@
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
 - MV 和深情演唱都要设计合理的情绪曲线，避免全程情绪平铺。
 - 所有视频生成提示词均使用英文；不生成图片生成提示词。
-- 三种模式分别使用独立视频提示词模板，按模板字段与顺序填写，不得混用。
+- 三种模式分别使用独立导演模板，但最终提示词严格采用 MiniMax H3 官方 Ref2VA 六段结构：`subject_definitions`、`summary`、`retention_analysis`、`detailed_description`、`overall_soundscape`、`non_diegetic_music`。
+- 参考标签使用官方 `<Subject N>`、`<Picture N>`、`<Video N>`、`<Audio N>` 规则；图片身份参考不得误当作首帧，歌词/对白按 `<d>` 规范保留原文。
+- 官方规范：[Full-Reference / Ref2VA](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md) · [Base T2VA / I2VA / FL2VA / L2VA](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md)
 - 正式规划前确认音频总时长；没有音频文件时询问预计时长，并将时间码标记为估算。
 
 ## 安装
