@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""演唱会 MV 提示词生成器（MiniMax H3 专用）。
+"""Legacy beat-to-prompt utility (not yet migrated to the official Ref2VA schema).
 
-输入 cast.json + beats.json（+ 可选 segments.json），套 assets/mv_prompt_template.txt，
-输出每段可直接喂 H3 的英文提示词。
+The bundled prompt templates now require the official six-section Ref2VA structure.
+This legacy cast/beats schema cannot populate all Ref2VA reference and retention fields.
+It therefore refuses to emit incomplete prompts rather than leaving unresolved placeholders.
 
 用法：
   python gen_mv_prompts.py --cast cast.json --beats beats.json --out ../prompts
