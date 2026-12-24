@@ -403,7 +403,6 @@ def main() -> int:
         f"- Generated duration before final tail trim: {generated_output_frames / fps:.3f}s",
         f"- Final tail trim: {final_tail_trim_frames} frames",
         f"- Merge plan: merge_plan.json",
-        f"- Per-shot workflows: workflows/",
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
         "- First-shot workflow shortcut: workflow.json",
