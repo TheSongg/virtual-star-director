@@ -96,7 +96,7 @@ Skill 内置两个独立工作流模板，均使用 **1088 × 1920** 分辨率�
 
 H3 片段长度必须符合 `5 + 17*n` 帧网格；在 4–15 秒范围内可用长度为 107–345 帧（约 4.458–14.375 秒）。打包器会向上对齐请求时长，并在最终合并时按 `audio_duration` 精确裁掉末尾多余帧。打包器只导出 workflow，不会自动排队或启动 ComfyUI 生成任务。
 
-### 自动打包完整 workflow
+### 自动打包逐镜 ComfyUI workflow
 
 准备项目清单，参考 `skills/virtual-star-director/assets/workflow_project_manifest.example.json`。在仓库根目录执行：
 
