@@ -87,7 +87,10 @@ def main() -> int:
         expected_trim = 0 if index == 0 else overlap_frames
         if int(shot["trim_start_frames"]) != expected_trim:
             raise ValueError(f"Invalid trim instruction for {shot['id']}: expected {expected_trim} frames.")
-        expected_frames_sum += actual_frames - expected_trim
+        trim_end = int(shot.get("trim_end_frames", 0))
+        if trim_end < 0 or trim_end >= actual_frames - expected_trim:
+            raise ValueError(f"Invalid tail trim instruction for {shot['id']}: {trim_end} frames.")
+        expected_frames_sum += actual_frames - expected_trim - trim_end
 
     if expected_frames_sum != expected_output_frames:
         raise ValueError(
@@ -109,8 +112,10 @@ def main() -> int:
     for index, shot in enumerate(shots):
         label = f"v{index}"
         trim = int(shot["trim_start_frames"])
+        trim_end = int(shot.get("trim_end_frames", 0))
+        end_frame = int(shot["generated_frames"]) - trim_end
         filters.append(
-            f"[{index}:v]trim=start_frame={trim},setpts=PTS-STARTPTS,"
+            f"[{index}:v]trim=start_frame={trim}:end_frame={end_frame},setpts=PTS-STARTPTS,"
             f"fps=fps={FPS_REQUIRED},settb=AVTB,setpts=N/({FPS_REQUIRED}*TB)[{label}]"
         )
         labels.append(f"[{label}]")
