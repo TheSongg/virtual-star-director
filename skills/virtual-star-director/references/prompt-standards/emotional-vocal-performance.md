@@ -35,3 +35,18 @@ No walking, no steps, no position changes, no body translation, no sitting down 
 
 ## Output quality gate
 Confirm that the performer remains visually consistent and anchored to the same position and basic pose across all shots; only subtle emotion-driven micro-actions occur; no walking or body repositioning is present; emotion changes are motivated by lyrics or music; lip-sync follows the supplied audio; the single-image variant preserves the source composition; and every generation instruction is written in English.
+
+## Mandatory MiniMax H3 Ref2VA structure
+
+This document defines mode-specific directing content, not an alternative prompt schema. Every complete H3 generation prompt must use exactly these six top-level sections, in this order:
+
+1. `subject_definitions`
+2. `summary`
+3. `retention_analysis`
+4. `detailed_description`
+5. `overall_soundscape`
+6. `non_diegetic_music`
+
+Do not add mode-specific top-level sections. Place all concert, narrative, singing, emotion, blocking, continuity and negative constraints inside the relevant official section. Use only the official `<Subject N>`, `<Picture N>`, `<Video N>`, and `<Audio N>` labels and the relationship markers defined by MiniMax. `summary` must begin with the applicable bracketed task-type prefix. `detailed_description` must describe the visible and audible timeline shot by shot; lyrics/dialogue use `<d>[Language] ...</d>` and preserve their exact source language. Keep ambience in `overall_soundscape` and audience-only score in `non_diegetic_music`.
+
+The mode-specific rules in this file remain mandatory, but they must be expressed inside the six official sections rather than by inventing additional fields. See the [official Full-Reference / Ref2VA guide](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md) and [base T2VA / I2VA / FL2VA / L2VA guide](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md).
