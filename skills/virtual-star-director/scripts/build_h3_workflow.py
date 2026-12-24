@@ -331,6 +331,23 @@ def main() -> int:
     project_scripts_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(merge_script_source, project_scripts_dir / merge_script_source.name)
 
+    workflows_dir = project_dir / "workflows"
+    workflows_dir.mkdir(parents=True, exist_ok=True)
+    generated_workflows = []
+    for shot in shots:
+        shot_workflow = build_single_shot_workflow(workflow, shot, images, audios, fps)
+        workflow_path = workflows_dir / f"{shot['id']}.json"
+        workflow_path.write_text(
+            json.dumps(shot_workflow, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        generated_workflows.append(shot_workflow)
+
+    (project_dir / "workflow.json").write_text(
+        json.dumps(generated_workflows[0], ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     for shot in shots:
         start = shot["startFrame"] / fps
         end = shot["endFrame"] / fps
