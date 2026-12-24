@@ -15,14 +15,14 @@ Use these English section labels for structured video prompts:
 ## Performance directing rules
 1. Define the singer's emotional point of view: whom or what the song is addressed to, what the performer is feeling, and what changes during the passage.
 2. Build a performance curve with restrained, deepening, releasing, and settling phases as appropriate to the song. Avoid a uniform expression or intensity throughout.
-3. Translate emotion into visible behavior: eye focus, eyelid movement, brow tension, jaw and lip articulation, breathing, posture, hand gestures, and subtle weight shifts.
+3. Translate emotion into visible behavior through restrained micro-actions: eye focus, eyelid movement, brow tension, jaw and lip articulation, breathing, tiny head movements, and minimal finger or hand movements. Keep the performer's position and basic pose fixed.
 4. Natural singing takes priority over exaggerated acting. Avoid theatrical crying, constant smiling, repeated head turns, or mechanical lip movement.
-5. Give each shot a distinct performance intention and a clear beginning, movement progression, and ending state. Movement may be restrained; it must still feel alive and purposeful.
+5. Give each shot a distinct emotional intention and a clear beginning, subtle progression, and ending state. The singer must remain anchored to the exact same spot and maintain the same seated or standing pose across every shot. Do not use body translation or repositioning to create variation.
 6. Choose an environment that supports the vocal mood: a quiet interior, window-side setting, intimate stage, rehearsal room, studio, or understated outdoor location. Do not add a full concert production unless requested.
 7. Use medium shots, close-ups, and facial details as the primary visual language. The first shot must be medium or close-up under the global retention rule.
-8. Camera movement should support the emotion: a gentle push-in for intimacy, a restrained pullback for release, subtle lateral tracking for spatial transition, or a stable frame for a deliberate emotional pause.
+8. Camera movement should support the emotion without changing the performer's position: prefer a stable frame, shot-size changes, or an extremely gentle push-in. Avoid lateral tracking that implies the singer is moving through space.
 9. Props and performance equipment are optional and scene-dependent. Preserve what is visible in the reference; do not introduce new handheld objects or force a microphone into a scene where it is absent.
-10. For a single-image performance variant, preserve the reference pose, framing, identity, wardrobe, and environment. Limit motion to breathing, blinking, eye movement, subtle head movement, natural lip-sync, and minimal finger movement. Avoid walking, turning, standing up, dancing, or large gestures unless explicitly requested.
+10. Fixed-position rule applies to the entire Emotional Vocal Performance mode, not only the single-image variant. Preserve the same spatial anchor and basic seated/standing pose throughout all shots. Absolutely no walking, steps, approaching/receding, lateral movement, position changes, sitting down/standing up, body turns, dancing, pronounced leaning, swaying, or large gestures. Allow only subtle emotion-driven breathing, blinking, eye movement, micro-expressions, natural lip-sync, tiny head movements, and minimal finger/hand movements. For a single-image variant, additionally preserve the source framing and composition.
 
 ## Audio and lip-sync
 - Use the supplied vocal audio as the authority for identifiable vocal articulation, phrasing, pauses, and breaths.
@@ -31,7 +31,7 @@ Use these English section labels for structured video prompts:
 - Do not add lyrics, subtitles, captions, or transcribed background writing.
 
 ## Negative constraints
-No forced microphone, no unrequested handheld props, no unnecessary additional characters, no sudden wardrobe or environment changes, no exaggerated crying, no continuous meaningless mouth movement, no subtitles, captions, watermarks, logos, or graphic overlays.
+No walking, no steps, no position changes, no body translation, no sitting down or standing up, no turning away, no dancing, no pronounced leaning or swaying, no large gestures, no forced microphone, no unrequested handheld props, no unnecessary additional characters, no sudden wardrobe or environment changes, no exaggerated crying, no continuous meaningless mouth movement, no subtitles, captions, watermarks, logos, or graphic overlays.
 
 ## Output quality gate
-Confirm that the performer remains visually consistent; actions are physically plausible; emotion changes are motivated by lyrics or music; lip-sync follows the supplied audio; the single-image variant preserves the source pose; and every generation instruction is written in English.
+Confirm that the performer remains visually consistent and anchored to the same position and basic pose across all shots; only subtle emotion-driven micro-actions occur; no walking or body repositioning is present; emotion changes are motivated by lyrics or music; lip-sync follows the supplied audio; the single-image variant preserves the source composition; and every generation instruction is written in English.
