@@ -254,7 +254,7 @@ def main() -> int:
             heading = str(key).replace("_", " ").strip().title()
             body = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
             metadata_sections.append(f"## {heading}\n\n{body}\n")
-        metadata_text = "\n".join(metadata_sections)
+        metadata_text = ("\n".join(metadata_sections) + "\n") if metadata_sections else ""
         doc = (
             f"# {shot['id']}\n\n"
             f"- Start: {start:.3f}s (frame {shot['startFrame']})\n"
