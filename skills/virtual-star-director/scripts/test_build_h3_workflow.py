@@ -43,8 +43,13 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertEqual(first["outgoing_overlap_end_frame"], 158)
         self.assertEqual(second["incoming_overlap_start_frame"], 146)
         self.assertEqual(second["incoming_overlap_end_frame"], 158)
+        self.assertEqual(first["outgoing_shared_overlap_frames"], 12)
+        self.assertEqual(second["incoming_shared_overlap_frames"], 12)
         self.assertIn("[00:00:06.083, 00:00:06.583)", first["prompt"])
         self.assertIn("[00:00:06.083, 00:00:06.583)", second["prompt"])
+        self.assertIn("ComfyUI controls the final retained range", second["prompt"])
+        self.assertNotIn("removed from this clip", second["prompt"])
+        self.assertNotIn("trim", second["prompt"].lower())
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", first["prompt"])
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", second["prompt"])
 
@@ -83,7 +88,8 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertIsNone(shot["incoming_overlap_start_frame"])
         self.assertIsNone(shot["outgoing_overlap_start_frame"])
         self.assertIn("no incoming overlap", shot["prompt"])
-        self.assertIn("no outgoing overlap", shot["prompt"])
+        self.assertIn("no outgoing shared handle", shot["prompt"])
+        self.assertIn("ComfyUI controls the final retained end", shot["prompt"])
 
 
 if __name__ == "__main__":
