@@ -18,6 +18,7 @@
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
 - MV 和深情演唱都要设计合理的情绪曲线，避免全程情绪平铺。
 - 所有视频生成提示词均使用英文；不生成图片生成提示词。
+- 三种模式分别使用独立视频提示词模板，按模板字段与顺序填写，不得混用。
 - 正式规划前确认音频总时长；没有音频文件时询问预计时长，并将时间码标记为估算。
 
 ## 安装
@@ -123,7 +124,9 @@ skills/virtual-star-director/
 │   ├── templates/
 │   │   ├── mv.json
 │   │   └── mv_low_vram.json
+│   ├── concert_prompt_template.txt
 │   ├── mv_prompt_template.txt
+│   ├── emotional_vocal_prompt_template.txt
 │   └── workflow_project_manifest.example.json
 ├── references/
 │   ├── hard-rules.md
