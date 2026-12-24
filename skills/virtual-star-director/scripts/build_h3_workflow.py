@@ -408,7 +408,7 @@ def main() -> int:
         "- First-shot workflow shortcut: workflow.json",
         "- Independent workflows: workflows/",
         "- Shot documents: shots/",
-        "- Run from this project directory: python scripts/merge_overlapped_shots.py --plan merge_plan.json --clips <S01.mp4> <S02.mp4> ... --output final.mp4 [--audio song.wav]",
+        "- Run from this project directory: python scripts/merge_overlapped_shots.py --plan merge_plan.json --clips <S01.mp4> <S02.mp4> ... --audio <full-song-audio.wav> --output final.mp4",
         "",
         "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in project_manifest.json.",
         "",
