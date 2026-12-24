@@ -117,7 +117,6 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
 - 每首歌设计一套连贯的舞台视觉系统：城市/场馆概念、舞台结构、LED视觉（避免无意义可读文字）、灯光色彩、服装、道具与特效。
 - 演唱镜头强调自然口型、呼吸、眼神、身体律动和持麦方式；非演唱/纯伴奏镜头应避免人物错误张嘴。
 - 镜头运动要有变化：推近、拉远、横移、环绕、摇臂/升降、跟拍、观众视角等，不能连续镜头全部使用同一机位。
-
 ### 可选巡演视觉主题
 体育场巨型舞台、室内音乐殿堂、海边日落、冰雪舞台、未来科技舞台、欧洲古堡、东方国风舞台、亲密不插电专场。根据歌曲风格选择，不必每首歌都使用全部主题。
 
@@ -343,3 +342,20 @@ MV 必须是一部有因果关系的微型电影，而不是歌词插画集、�
 ## 8. 与现有 H3 提示词脚本的关系
 
 `scripts/gen_mv_prompts.py` 是可选的 MiniMax H3 分段提示词导出工具，不是歌词理解或自动分镜器。先由导演流程生成并确认分镜，再整理成 cast/beats JSON 后调用脚本。脚本的每个 segment 对应一个 4–15 秒生成片段；内部 beats 是该片段的子节拍描述，不得把 2–3 秒的子节拍误认为独立成片分镜。演唱会模板中的近景/麦克风等约束不得强加到 MV 故事模式。
+
+## 9. Mode-specific English prompt generation standards
+
+This section is mandatory for every complete-prompt deliverable. Each creative mode must use its own prompt-generation specification. Do not generate one generic prompt and merely replace its scene nouns.
+
+**Language contract:** all prompts intended for image or video generation must be written entirely in English, including headings, field labels, subject definitions, summaries, retention analysis, shot descriptions, camera directions, audio instructions, and negative constraints. User-facing discussion, creative explanations, lyric analysis, and clarification questions remain in Chinese unless the user requests another language. Translate the intent of Chinese lyrics and directions into natural, precise English; do not mechanically translate word by word. Do not place Chinese explanations inside a generation prompt.
+
+Select and follow exactly one primary mode specification:
+- World Tour Concert: `references/prompt-standards/world-tour-concert.md`
+- Music Video / One Song One Story: `references/prompt-standards/music-video.md`
+- Emotional Vocal Performance: `references/prompt-standards/emotional-vocal-performance.md`
+
+A secondary production variant such as single-image emotional performance may refine the selected mode, but must not replace or mix the primary mode's directing logic. Shared continuity, duration, first-shot framing, identity retention, and safety constraints remain governed by this SKILL.md and `references/hard-rules.md`.
+
+Before delivery, run a language audit on every generation prompt: no Chinese characters or Chinese explanatory phrases may remain. Keep user-provided lyrics in their original language only when they are explicitly included as source/audio-sync references; all instructions around them must remain English. If a model requires lyrics as text, preserve the exact supplied lyrics without translating or rewriting them, and clearly separate them from the English prompt instructions.
+
+For concise director-script mode, the director notes may remain Chinese, because they are not generation prompts. If any image/video prompt is included in that mode, it must still be entirely English.
