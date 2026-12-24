@@ -134,6 +134,12 @@ def main() -> int:
         "-movflags", "+faststart", str(output),
     ])
     subprocess.run(command, check=True)
+    output_rate, output_frames = probe_video(output)
+    if output_rate != FPS_REQUIRED or output_frames != expected_output_frames:
+        raise ValueError(
+            f"Output verification failed: got {output_frames} frames at {output_rate}; "
+            f"expected {expected_output_frames} frames at {FPS_REQUIRED} fps."
+        )
     print(f"Created: {output}")
     print(f"Frame rate: {FPS_REQUIRED} fps")
     print(f"Frames: {expected_output_frames}")
