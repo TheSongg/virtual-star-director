@@ -117,7 +117,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
-脚本会生成独立项目目录，包含每镜独立的 `workflows/Sxx.json`、首镜快捷入口 `workflow.json`、项目清单、逐镜文档和 `merge_plan.json`。时间码必须按 24 FPS 帧边界填写；相邻分镜生成窗口严格重叠 12 帧（0.5 秒），脚本会按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段，并校验重叠长度、镜头时长和素材数量。最终合并计划会精确裁掉重复的 12 帧，并按 `audio_duration` 裁掉最后多余的尾帧。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。
+脚本会生成独立项目目录，包含每镜独立的 `workflows/Sxx.json`、首镜快捷入口 `workflow.json`、项目清单、逐镜文档和 `merge_plan.json`。时间码必须按 24 FPS 帧边界填写；相邻分镜生成窗口严格重叠 12 帧（0.5 秒），脚本会按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段，并校验重叠长度、镜头时长和素材数量。最终合并计划会精确裁掉重复的 12 帧，并按 `audio_duration` 裁掉最后多余的尾帧。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。 每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的入场/出场绝对时间码与源帧区间，避免提示词时间码与实际生成窗口不一致。
 
 ### 重叠分镜合并
 
@@ -132,6 +132,14 @@ python scripts/merge_overlapped_shots.py \
 ```
 
 脚本依赖 FFmpeg/FFprobe。输出不做淡化、变速或重复帧保留，最终帧数和时长由 `merge_plan.json` 严格限定。
+
+运行打包器单元测试：
+
+```bash
+python -m unittest discover -s skills/virtual-star-director/scripts -p 'test_*.py' -v
+```
+
+测试覆盖 H3 帧数对齐、相邻镜头 12 帧共享区间、错误重叠拒绝、提示词占位符替换和单镜无重叠边界。
 
 ## 项目结构
 
