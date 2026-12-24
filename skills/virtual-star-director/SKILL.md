@@ -359,3 +359,79 @@ A secondary production variant such as single-image emotional performance may re
 Before delivery, run a language audit on every generation prompt: no Chinese characters or Chinese explanatory phrases may remain. Keep user-provided lyrics in their original language only when they are explicitly included as source/audio-sync references; all instructions around them must remain English. If a model requires lyrics as text, preserve the exact supplied lyrics without translating or rewriting them, and clearly separate them from the English prompt instructions.
 
 For concise director-script mode, the director notes may remain Chinese, because they are not generation prompts. If any image/video prompt is included in that mode, it must still be entirely English.
+
+
+## 10. Automatic ComfyUI H3 project packaging and workflow export
+
+After the storyboard and all final shot prompts have been reviewed and confirmed, create a self-contained project folder and generate a ComfyUI workflow from the repository-root `mv.json` template. This step applies whenever the user requests H3/ComfyUI workflow delivery; do not generate the workflow from an unrelated generic JSON schema.
+
+### Required output structure
+
+Create one directory per music-video project:
+
+```text
+projects/
+└── <project-slug>/
+    ├── README.md
+    ├── project_manifest.json
+    ├── workflow.json
+    └── shots/
+        ├── S01.md
+        ├── S02.md
+        └── ...
+```
+
+- `workflow.json` is the final ComfyUI workflow. Preserve all graph nodes, links, model selections, sampler settings, LoRAs, and other workflow configuration from the root `mv.json`; only update the MiniMax H3 TimelinePlanner timeline data and its corresponding duration fields.
+- Each `shots/Sxx.md` stores the approved final prompt for that shot, in playback order, together with its time range, duration, and associated media IDs.
+- `project_manifest.json` records the project name, media metadata, shot prompts, and time ranges used to build the workflow.
+- `README.md` summarizes the project duration, shot count, media count, and workflow location.
+- Never overwrite an existing project folder unless the user explicitly requests replacement.
+
+### Manifest and media association
+
+Use `assets/workflow_project_manifest.example.json` as the input schema. The manifest contains:
+- `project_name` and `fps` (the current H3 template uses 24 fps).
+- `images` and `audios`: the complete media metadata returned by the TimelineDirector upload library. Preserve each asset's stable `id`, ComfyUI-input-relative `file` path, display `name`, and available dimensions/duration/audio settings.
+- `shots`: one item per approved storyboard shot, in exact playback order. Each item contains `id`, `start`, `end` (or `duration`), and the complete final English video-generation `prompt`.
+
+By default, every image and every audio asset supplied at project start is assigned to every shot. The builder writes all media metadata to the top-level timeline `images` and `audios` arrays, then writes each segment's ordered media ID arrays to `segments[].images` and `segments[].audios`. These per-segment arrays must contain stable asset IDs, not filenames, object copies, or numeric indexes. This is required by TimelineDirector's media filtering and reference-label ordering.
+
+If a particular shot intentionally uses only a subset, set `image_ids` and/or `audio_ids` on that shot in the manifest. Omitted fields mean “use all supplied assets”; an explicit empty array means “use none for this shot.” Keep each segment within TimelineDirector's current limits of 9 images and 3 audios. If the project supplies more than those limits and all assets cannot fit in one segment, report the limit and require explicit per-shot subsets rather than silently dropping media.
+
+All `file` paths must be safe paths relative to the ComfyUI `input/` directory, and the corresponding files must already exist there. Do not invent upload IDs, filenames, dimensions, durations, or file paths. Use the exact metadata produced when the user uploads the original references. The current builder references those files; it does not duplicate or move the media files.
+
+### Workflow mapping rules
+
+1. Use the repository-root `mv.json` as the base workflow. Locate the node whose type is `MiniMaxH3TimelinePlanner`; do not hardcode a replacement graph.
+2. Parse the JSON string in that node's `widgets_values[3]` as the TimelineDirector timeline object.
+3. Set `segmentConfig.count` to the exact number of approved shots, `mode` to `timeline`, and `activeIndex` to `0`.
+4. Create exactly one `segmentConfig.segments[]` item per storyboard shot. Preserve shot order and write the complete final prompt into that segment's `prompt`.
+5. Convert shot timecodes to 24-fps frame positions. Use exclusive `endFrame` values, require the first shot to start at frame 0, and require all shots to be contiguous with no accidental gaps or overlaps. Each shot must remain within the global 4–15 second duration rule.
+6. Assign image/audio IDs to each segment according to the manifest policy above. The segment's media ID order defines the order of `<Picture N>` and `<Audio N>` labels for that segment.
+7. Clear `globalPrompt` when per-segment prompts are populated. Every segment must have a non-empty final prompt.
+8. Set the timeline `selection` and planner `generation_seconds` to the first shot's start and duration. Keep the named widget values and serialized `widgets_values[3]` timeline data synchronized.
+9. Serialize the complete ComfyUI graph as `workflow.json`; do not export only the nested timeline object.
+
+### Build command
+
+After preparing the manifest from the approved storyboard and the actual uploaded media metadata, run:
+
+```bash
+python skills/virtual-star-director/scripts/build_h3_workflow.py \
+  --manifest project_manifest.json \
+  --out-root ./projects
+```
+
+Use `--template /path/to/mv.json` only when the template is not at the repository root. Use `--force` only when the user explicitly requests replacing an existing project folder.
+
+### Mandatory validation before delivery
+
+- The output directory contains one README, one manifest, one full workflow.json, and one Markdown document per shot.
+- The number of shot documents, manifest shots, and TimelineDirector segments is identical.
+- Segment prompts exactly match the approved final prompts and remain in storyboard order.
+- Every segment has valid, contiguous frame boundaries and a 4–15 second duration.
+- All initially supplied image/audio assets are present in the top-level timeline and associated by stable IDs with every segment by default.
+- Every associated media ID exists in the corresponding top-level asset array; no missing or duplicate IDs.
+- All referenced media files exist under ComfyUI/input at the exact relative paths in the manifest.
+- The ComfyUI graph's nodes and links are preserved from mv.json.
+- The final prompts remain English-only, except exact source-language lyrics explicitly retained as audio-alignment references.
