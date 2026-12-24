@@ -1,0 +1,47 @@
+subject_definitions:
+{{SINGER_ID}} is the sole vocal performer: {{SINGER_APPEARANCE}}.
+{{PERFORMANCE_SPACE}} is an intimate environment designed to support the song's emotional point of view: {{SPACE_DESCRIPTION}}.
+Visual references: {{REFERENCE_USAGE}}.
+The supplied audio is the authoritative vocal and timing reference.
+
+summary:
+[{{SEGMENT_TYPE}}] {{SEGMENT_SUMMARY}}
+Emotional point of view: {{EMOTIONAL_POINT_OF_VIEW}}.
+Shot duration: {{DURATION}}.
+Opening emotional state: {{OPENING_EMOTION}}.
+Ending emotional state: {{ENDING_EMOTION}}.
+Emotional progression within this shot: {{EMOTIONAL_PROGRESSION}}.
+Camera plan: {{CAMERA_PLAN}}.
+
+reference_usage:
+{{REFERENCE_RULES}}
+Preserve the singer's identity, facial structure, body proportions, hairstyle, wardrobe, props and the spatial layout of the performance environment. Do not copy irrelevant text, logos or watermarks from references.
+
+performance_and_emotion:
+Singing status: {{SINGING_STATUS}}.
+Vocal delivery: {{VOCAL_DELIVERY}}.
+Breathing and phrasing: {{BREATHING_AND_PHRASING}}.
+Eye focus and facial micro-expression: {{EYE_AND_FACIAL_PERFORMANCE}}.
+Hand and body gestures: {{GESTURE_DIRECTION}}.
+Emotional intensity: {{EMOTIONAL_INTENSITY}}.
+The performance must feel intimate, emotionally truthful and musically motivated. Avoid theatrical overacting, exaggerated crying, constant smiling or mechanical lip movement.
+
+detailed_description:
+Describe one continuous, physically executable {{DURATION}} vocal performance. Establish the singer's starting pose, fixed spatial anchor, subtle action progression and ending state. Translate the emotional progression into visible eye focus, eyelid and brow movement, jaw/lip articulation, breath, tiny head movement and restrained hand gestures. Keep the body movement natural and restrained; do not add actions that are unsupported by the lyrics or music.
+{{SHOT_SPECIFIC_PERFORMANCE}}
+{{CAMERA_MOVEMENT}}
+Keep the same basic pose and spatial anchor throughout this shot. Camera framing may change gently, but camera movement must not imply that the singer is travelling through space.
+
+audio_and_lip_sync:
+{{LIP_SYNC_DIRECTION}}
+Use the supplied vocal audio as the authority for identifiable articulation, phrasing, pauses and breaths. Synchronize mouth and jaw movement only where vocals are audible. During instrumental sections, let the lips rest naturally closed or relaxed; never invent singing, lyrics or dialogue.
+
+continuity_and_negative_constraints:
+{{CONTINUITY}}
+No walking, steps, position changes, body translation, sitting down or standing up, turning away, dancing, pronounced leaning or swaying, large gestures, forced microphone, unrequested props, unnecessary additional characters, sudden wardrobe/environment changes, exaggerated crying, continuous meaningless mouth movement, subtitles, captions, watermarks, logos or graphic overlays.
+
+overall_soundscape:
+Use the supplied song as the primary audio. {{AMBIENCE_DIRECTION}}
+
+non_diegetic_music:
+Use the supplied song/audio as the exact timing, vocal and emotional reference. Do not add unrelated music.
