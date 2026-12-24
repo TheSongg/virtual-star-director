@@ -442,12 +442,12 @@ def main() -> int:
             + (f" ({frame_timecode(shot['incoming_overlap_start_frame'], fps)}–{frame_timecode(shot['incoming_overlap_end_frame'], fps)}, "
                f"source frames [{shot['incoming_overlap_start_frame']}, {shot['incoming_overlap_end_frame']})"
                if shot["incoming_overlap_start_frame"] is not None else " (none; first clip)")
-            + "\\n"
+            + "\n"
             + f"- Outgoing shared handle: {shot['overlap_with_next_frames']} frames"
             + (f" ({frame_timecode(shot['outgoing_overlap_start_frame'], fps)}–{frame_timecode(shot['outgoing_overlap_end_frame'], fps)}, "
                f"source frames [{shot['outgoing_overlap_start_frame']}, {shot['outgoing_overlap_end_frame']})"
                if shot["outgoing_overlap_start_frame"] is not None else " (none; last clip)")
-            + "\\n"
+            + "\n"
             + f"- Workflow: workflows/{shot['id']}.json\\n\\n"
             "## Image reference mapping\n\n"
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
