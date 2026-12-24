@@ -24,7 +24,7 @@
     {
       "id": "S01",
       "start": "00:00.000",
-      "end": "00:06.000",
+      "end": "00:06.500",
       "prompt": "Write the complete English video-generation prompt for shot 1 here.",
       "lyrics": "Replace with the exact lyric line covered by this shot.",
       "singing": true,
