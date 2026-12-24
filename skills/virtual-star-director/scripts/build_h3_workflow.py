@@ -2,8 +2,9 @@
 # -*- coding: utf-8 -*-
 """Build a project folder and a ComfyUI MiniMax H3 TimelineDirector workflow.
 
-The root mv.json is the authoritative ComfyUI graph template. A manifest contains
-the final prompt for each approved storyboard shot and uploaded media metadata.
+The standard and low-VRAM ComfyUI graph templates are bundled in this Skill's
+assets/templates directory. A manifest contains the final prompt for each approved
+storyboard shot and uploaded media metadata.
 """
 from __future__ import annotations
 
@@ -152,7 +153,10 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build a ComfyUI H3 workflow and per-shot project documents.")
     parser.add_argument("--manifest", required=True, help="Storyboard/project manifest JSON.")
-    parser.add_argument("--template", default="", help="Workflow template; defaults to repository-root mv.json.")
+    parser.add_argument(
+        "--template", default="",
+        help="Workflow template: bundled standard (default), 'low-vram', or a path to a JSON template."
+    )
     parser.add_argument("--out-root", default="projects", help="Output directory for project folders (default: ./projects).")
     parser.add_argument("--force", action="store_true", help="Replace an existing project folder.")
     args = parser.parse_args()
@@ -162,8 +166,14 @@ def main() -> int:
         raise FileNotFoundError(f"Manifest not found: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    repo_root = Path(__file__).resolve().parents[3]
-    template_path = Path(args.template).expanduser().resolve() if args.template else repo_root / "mv.json"
+    skill_root = Path(__file__).resolve().parents[1]
+    bundled_templates = skill_root / "assets" / "templates"
+    if not args.template or args.template == "standard":
+        template_path = bundled_templates / "mv.json"
+    elif args.template == "low-vram":
+        template_path = bundled_templates / "mv_low_vram.json"
+    else:
+        template_path = Path(args.template).expanduser().resolve()
     if not template_path.is_file():
         raise FileNotFoundError(f"Workflow template not found: {template_path}")
     workflow = json.loads(template_path.read_text(encoding="utf-8"))
