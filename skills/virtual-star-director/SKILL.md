@@ -433,7 +433,7 @@ MV 必须是一部有因果关系的微型电影，而不是歌词插画集、�
 
 ## 8. 与现有 H3 提示词脚本的关系
 
-`scripts/gen_mv_prompts.py` 是可选的 MiniMax H3 分段提示词导出工具，不是歌词理解或自动分镜器。先由导演流程生成并确认分镜，再整理成 cast/beats JSON 后调用脚本。脚本的每个 segment 对应一个 4–15 秒生成片段；内部 beats 是该片段的子节拍描述，不得把 2–3 秒的子节拍误认为独立成片分镜。演唱会模板中的近景/麦克风等约束不得强加到 MV 故事模式。
+`scripts/gen_mv_prompts.py` 是旧版 cast/beats 数据结构的遗留工具，尚未迁移到官方 Ref2VA 六段字段和参考标签体系。为避免输出不完整或残留占位符的提示词，脚本现在会在发现未填充字段时主动报错；**不得使用该脚本导出当前三份 Ref2VA 模板**。当前应由 Skill 按对应模式模板逐镜生成并校验完整提示词。后续只有在脚本输入结构能提供 Subject/Picture/Video/Audio 定义、Retention 关系及六段字段所需信息后，才可重新启用自动导出。
 
 ## 9. Mode-specific English prompt generation standards
 
