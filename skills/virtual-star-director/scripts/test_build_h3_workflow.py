@@ -49,7 +49,8 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertIn("[00:00:06.083, 00:00:06.583)", second["prompt"])
         self.assertIn("ComfyUI controls the final retained range", second["prompt"])
         self.assertNotIn("removed from this clip", second["prompt"])
-        self.assertNotIn("trim", second["prompt"].lower())
+        self.assertNotIn("these first 12 frames are removed", second["prompt"].lower())
+        self.assertIn("does not prescribe a trim count", first["prompt"])
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", first["prompt"])
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", second["prompt"])
 
