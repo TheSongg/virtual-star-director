@@ -191,6 +191,12 @@ Dedicated standards:
 The selected mode's specification governs directing logic, shot construction, performance, camera language, environment, and negative constraints. Shared hard rules remain in `references/hard-rules.md`.
 
 
+## ComfyUI H3 workflow templates
+
+The repository provides two independent templates. The standard `mv.json` template uses the original finite-segment sampler. Its TimelinePlanner output resolution is set to **1088 × 1920**. The additional `mv_low_vram.json` template keeps the same model selections, LoRAs, timeline planner, and generation settings, but replaces the sampler/output path with `MiniMaxH3FiniteSegmentVideoSampler`, which decodes and archives one segment at a time before assembling the final video. It also uses **1088 × 1920**.
+
+Use the standard template by default. To export a project with the low-memory graph, pass `--template ./mv_low_vram.json` to `build_h3_workflow.py`. The low-memory sampler reduces decoded-frame memory pressure; it does not guarantee that every resolution, duration, model combination, or GPU configuration will avoid OOM. Validate on the target machine before long renders. Both templates remain separate; changes to the low-memory template do not overwrite the standard template.
+
 ## Automatic H3 workflow export
 
 After the storyboard is finalized, the Skill can package each music-video project into its own directory containing every shot document and a complete ComfyUI workflow:
