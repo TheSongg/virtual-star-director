@@ -87,6 +87,52 @@ def aligned_h3_frames_at_least(requested_frames: int) -> int:
     return H3_FRAME_BASE + H3_FRAME_STEP * n
 
 
+def frame_timecode(frame: int, fps: int) -> str:
+    """Format an absolute source-frame position as HH:MM:SS.mmm."""
+    milliseconds = round(frame * 1000 / fps)
+    hours, remainder = divmod(milliseconds, 3_600_000)
+    minutes, remainder = divmod(remainder, 60_000)
+    whole_seconds, millis = divmod(remainder, 1000)
+    return f"{hours:02d}:{minutes:02d}:{whole_seconds:02d}.{millis:03d}"
+
+
+def overlap_prompt_instruction(shot: dict[str, Any], index: int,
+                               shot_count: int, fps: int) -> str:
+    """Describe exact absolute shared source-time intervals for this shot."""
+    lines = [
+        f"Render this entire clip at exactly {fps} FPS. Use zero-based source frame indices "
+        "and start-inclusive/end-exclusive time intervals."
+    ]
+    if index > 0:
+        start = shot["startFrame"]
+        end = start + OVERLAP_FRAMES
+        lines.append(
+            f"Incoming shared overlap: [{frame_timecode(start, fps)}, {frame_timecode(end, fps)}) "
+            f"(source frames {start}–{end}, {OVERLAP_FRAMES} frames / {OVERLAP_SECONDS:.3f}s). "
+            "This is exactly the same source-time interval as the previous clip's outgoing overlap. "
+            "Continue the same action and audio phase; these first 12 frames are removed from this "
+            "clip during final assembly."
+        )
+    else:
+        lines.append("There is no incoming overlap; this first clip begins at source frame 0.")
+    if index < shot_count - 1:
+        end = shot["endFrame"]
+        start = end - OVERLAP_FRAMES
+        lines.append(
+            f"Outgoing shared overlap: [{frame_timecode(start, fps)}, {frame_timecode(end, fps)}) "
+            f"(source frames {start}–{end}, {OVERLAP_FRAMES} frames / {OVERLAP_SECONDS:.3f}s). "
+            "The next clip must begin at this exact source frame interval. Preserve the same pose, "
+            "action phase, gaze, prop state, environment, lighting, camera direction and audio phase. "
+            "Keep these final 12 frames in this clip; the duplicate incoming copy is removed from "
+            "the next clip."
+        )
+    else:
+        lines.append(
+            "There is no outgoing overlap; the final clip is trimmed at the confirmed song-end frame."
+        )
+    return " ".join(lines)
+
+
 def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
                     all_audio_ids: list[str], target_frames: int) -> list[dict[str, Any]]:
     if not isinstance(raw_shots, list) or not raw_shots:
@@ -102,6 +148,11 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
         prompt = str(raw.get("prompt") or raw.get("final_prompt") or raw.get("video_prompt") or "").strip()
         if not prompt:
             raise ValueError(f"{shot_id} has no final prompt.")
+        if prompt.count("{{OVERLAP_HANDLE_INSTRUCTION}}") != 1:
+            raise ValueError(
+                f"{shot_id} prompt must contain {{OVERLAP_HANDLE_INSTRUCTION}} exactly once; "
+                "the builder replaces it with exact absolute overlap timecodes and frame ranges."
+            )
 
         if "startFrame" in raw:
             start_frame = int(raw["startFrame"])
@@ -182,6 +233,13 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
             },
         })
         previous_end = end_frame
+    for index, shot in enumerate(result):
+        instruction = overlap_prompt_instruction(shot, index, len(result), fps)
+        shot["prompt"] = shot["prompt"].replace("{{OVERLAP_HANDLE_INSTRUCTION}}", instruction)
+        shot["incoming_overlap_start_frame"] = shot["startFrame"] if index > 0 else None
+        shot["incoming_overlap_end_frame"] = shot["startFrame"] + OVERLAP_FRAMES if index > 0 else None
+        shot["outgoing_overlap_start_frame"] = shot["endFrame"] - OVERLAP_FRAMES if index < len(result) - 1 else None
+        shot["outgoing_overlap_end_frame"] = shot["endFrame"] if index < len(result) - 1 else None
     if previous_end < target_frames:
         raise ValueError(
             f"Generated clips cover {previous_end} frames, shorter than the requested "
@@ -380,9 +438,17 @@ def main() -> int:
             f"- Source audio start: {start:.3f}s (frame {shot['startFrame']})\n"
             f"- Generated clip end: {end:.3f}s (exclusive, source frame {shot['endFrame']})\n"
             f"- H3-aligned generated duration: {duration:.3f}s ({shot['generated_frames']} frames)\n"
-            f"- Incoming overlap to trim: {shot['overlap_with_previous_frames']} frames\n"
-            f"- Outgoing shared handle: {shot['overlap_with_next_frames']} frames\n"
-            f"- Workflow: workflows/{shot['id']}.json\n\n"
+            f"- Incoming overlap to trim: {shot['overlap_with_previous_frames']} frames"
+            + (f" ({frame_timecode(shot['incoming_overlap_start_frame'], fps)}–{frame_timecode(shot['incoming_overlap_end_frame'], fps)}, "
+               f"source frames [{shot['incoming_overlap_start_frame']}, {shot['incoming_overlap_end_frame']})"
+               if shot["incoming_overlap_start_frame"] is not None else " (none; first clip)")
+            + "\\n"
+            + f"- Outgoing shared handle: {shot['overlap_with_next_frames']} frames"
+            + (f" ({frame_timecode(shot['outgoing_overlap_start_frame'], fps)}–{frame_timecode(shot['outgoing_overlap_end_frame'], fps)}, "
+               f"source frames [{shot['outgoing_overlap_start_frame']}, {shot['outgoing_overlap_end_frame']})"
+               if shot["outgoing_overlap_start_frame"] is not None else " (none; last clip)")
+            + "\\n"
+            + f"- Workflow: workflows/{shot['id']}.json\\n\\n"
             "## Image reference mapping\n\n"
             f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
             "## Audio reference mapping\n\n"
