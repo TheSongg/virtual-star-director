@@ -134,7 +134,7 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
 - MiniMax H3 TimelineDirector 要求相邻 segment 的 overlap 本身符合 `5 + 17*n` 帧对齐规则。当前采用最小有效值 **5 帧**；每个分镜作为独立生成 segment 写入同一个 ComfyUI workflow。
 - H3 单片段长度需落在 `5 + 17*n` 帧网格上。在本 Skill 的 4–15 秒单镜范围内，实际可用的 H3 对齐长度为 107–345 帧（约 4.458–14.375 秒）。打包脚本向上对齐请求长度，并记录实际生成长度。
 - S01 从源音频第 0 帧开始；每个后续分镜的生成窗口从上一分镜实际生成结束帧前 5 帧开始，即：`current.startFrame = previous.endFrame - 5`。相邻窗口共享完全相同的 0.5 秒源时间区间。
-- 例：S01 生成窗口结束于第 158 帧，S02 从第 146 帧开始；两者共享源帧区间 [146, 158)。该例只定义生成窗口，不代表最终必须删除 12 帧。
+- 例：S01 生成窗口结束于第 158 帧，S02 从第 153 帧开始；两者共享源帧区间 [153, 158)。该例只定义生成窗口，不代表最终必须删除 5 帧。
 - 重叠区必须是同一时间事件的连续延续：相邻提示词需保持人物姿态/位置、动作阶段、视线、道具状态、场景、光线方向、摄影机景别/运动方向以及音频相位一致。
 - 由于每镜独立采样，共享区是时间/动作语义重叠，不代表两次独立生成会得到逐帧完全相同的像素。必须在 ComfyUI 最终剪辑前检查接缝；如连续性要求极高，应在下一镜的视觉参考中加入上一镜的结束帧，并明确其仅用于承接姿态/构图。
 - 不得在重叠区设计新的动作起点、突然换景、换服装、换位、镜头跳切或音乐时间重置。重叠不是转场，也不做交叉淡化。
@@ -440,7 +440,7 @@ MV 必须是一部有因果关系的微型电影，而不是歌词插画集、�
 
 1. 第一个分镜 S01 是否严格为中景或近景，且具备人物视觉钩子？
 2. 每个镜头时长是否在 4–15 秒之间？
-3. 最终剪辑时间码是否连续、无重叠并覆盖完整歌曲？生成素材窗口之间的 12 帧共享区间是否准确？
+3. 最终剪辑时间码是否连续、无重叠并覆盖完整歌曲？生成素材窗口之间的 5 帧 H3 对齐共享区间是否准确？
 3. 每段歌词是否被合理覆盖，没有无故遗漏或重复？
 4. 每镜是否有清晰的视觉主体、动作和导演意图？
 5. 人物脸、发型、服装和关键道具是否连续？
@@ -521,7 +521,7 @@ All `file` paths must be safe paths relative to ComfyUI's `input/` directory, an
 
 1. Import the single generated `workflow.json` in ComfyUI. All approved shot segments are already included in storyboard order.
 2. Use the ComfyUI H3 Long Video / `H3LVUnified` project controller for the final edit. The controller owns `edit_start_frame`, `edit_frames`, the retained range of each clip, the final frame count, trimming, concatenation and audio mux.
-3. The ComfyUI controller may choose or adjust the retained frame ranges based on its segment timeline and seam review. Do not overwrite those values with a Skill-generated `12`-frame trim instruction.
+3. The ComfyUI controller may choose or adjust the retained frame ranges based on its segment timeline and seam review. Do not overwrite those values with a Skill-generated fixed-frame trim instruction.
 4. The original full-song audio must be placed on the final timeline once, continuously from 00:00. ComfyUI controls the final duration against the confirmed source-audio duration.
 5. Inspect each ComfyUI-selected seam in preview before accepting the final merge. Independent H3 sampling does not guarantee pixel-identical frames across a shared overlap.
 
