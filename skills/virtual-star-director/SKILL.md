@@ -488,17 +488,12 @@ Create one directory per music-video project and export **exactly one ComfyUI wo
 projects/
 └── <project-slug>/
     ├── README.md
-    ├── workflow.json
-    └── shots/
-        ├── S01.md
-        ├── S02.md
-        └── ...
+    └── workflow.json
 ```
 
 - `workflow.json` contains the complete ComfyUI graph for the entire approved storyboard. All shot segments are stored in the TimelineDirector planner's `segmentConfig.segments` array.
 - Segment entries remain in the exact approved storyboard order (S01, S02, ...), preserving their absolute `startFrame` and `endFrame` source-timeline positions.
 - Do not create per-shot workflow JSON files, workflow batches, or a second workflow file. The Skill does not submit, execute, schedule, monitor, or retry ComfyUI tasks.
-- `shots/Sxx.md` may document each shot's timing, shared-overlap range, media mapping, and approved prompt. These are Markdown documents, not workflow exports.
 - The manifest is an input to the builder and is not copied into the output project. Do not emit a separate handoff JSON.
 - ComfyUI owns execution and scheduling, as well as final edit decisions. Its H3 Long Video / `H3LVUnified` controller owns `edit_start_frame`, `edit_frames`, retained ranges, trimming, final frame count, concatenation, and audio mux.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
