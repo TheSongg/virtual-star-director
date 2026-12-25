@@ -19,7 +19,7 @@ from typing import Any
 
 FPS_DEFAULT = 24
 OVERLAP_SECONDS = 0.5
-OVERLAP_FRAMES = 12  # 0.5 seconds at the fixed 24 fps.
+OVERLAP_FRAMES = 5  # H3-aligned shared overlap: 5 frames at the fixed 24 fps (about 0.2083 seconds).
 H3_FRAME_BASE = 5
 H3_FRAME_STEP = 17
 MIN_H3_SHOT_FRAMES = 107  # First H3-valid duration at or above 4 seconds.
