@@ -35,7 +35,7 @@
     },
     {
       "id": "S02",
-      "start": "00:06.083",
+      "start": "00:06.375",
       "end": "00:12.000",
       "prompt": "detailed_description:\\nThe entire clip is rendered at exactly 24 fps. Overlap handling: {{OVERLAP_HANDLE_INSTRUCTION}}\\n[Shot 1] Write the complete English video-generation prompt for this shot here."
     }
