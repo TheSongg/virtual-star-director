@@ -22,11 +22,11 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertEqual(builder.aligned_h3_frames_at_least(156), 158)
         self.assertEqual(builder.aligned_h3_frames_at_least(142), 158)
 
-    def test_adjacent_shots_share_exactly_twelve_source_frames(self) -> None:
+    def test_adjacent_shots_share_exactly_five_h3_aligned_source_frames(self) -> None:
         shots = builder.normalize_shots(
             [
                 {"id": "S01", "end": "00:06.500", "prompt": PROMPT},
-                {"id": "S02", "start": "00:06.083", "end": "00:12.000", "prompt": PROMPT},
+                {"id": "S02", "start": "00:06.375", "end": "00:12.000", "prompt": PROMPT},
             ],
             fps=24,
             all_image_ids=[],
@@ -37,17 +37,17 @@ class OverlapPlanningTests(unittest.TestCase):
         first, second = shots
         self.assertEqual(first["startFrame"], 0)
         self.assertEqual(first["endFrame"], 158)
-        self.assertEqual(second["startFrame"], 146)
-        self.assertEqual(second["endFrame"], 304)
-        self.assertEqual(first["endFrame"] - second["startFrame"], 12)
-        self.assertEqual(first["outgoing_overlap_start_frame"], 146)
+        self.assertEqual(second["startFrame"], 153)
+        self.assertEqual(second["endFrame"], 294)
+        self.assertEqual(first["endFrame"] - second["startFrame"], 5)
+        self.assertEqual(first["outgoing_overlap_start_frame"], 153)
         self.assertEqual(first["outgoing_overlap_end_frame"], 158)
-        self.assertEqual(second["incoming_overlap_start_frame"], 146)
+        self.assertEqual(second["incoming_overlap_start_frame"], 153)
         self.assertEqual(second["incoming_overlap_end_frame"], 158)
-        self.assertEqual(first["outgoing_shared_overlap_frames"], 12)
-        self.assertEqual(second["incoming_shared_overlap_frames"], 12)
-        self.assertIn("[00:00:06.083, 00:00:06.583)", first["prompt"])
-        self.assertIn("[00:00:06.083, 00:00:06.583)", second["prompt"])
+        self.assertEqual(first["outgoing_shared_overlap_frames"], 5)
+        self.assertEqual(second["incoming_shared_overlap_frames"], 5)
+        self.assertIn("[00:00:06.375, 00:00:06.583)", first["prompt"])
+        self.assertIn("[00:00:06.375, 00:00:06.583)", second["prompt"])
         self.assertIn("ComfyUI controls the final retained range", second["prompt"])
         self.assertNotIn("removed from this clip", second["prompt"])
         self.assertNotIn("these first 12 frames are removed", second["prompt"].lower())
@@ -55,8 +55,8 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", first["prompt"])
         self.assertNotIn("{{OVERLAP_HANDLE_INSTRUCTION}}", second["prompt"])
 
-    def test_rejects_non_twelve_frame_overlap(self) -> None:
-        with self.assertRaisesRegex(ValueError, "must start exactly 0.500s"):
+    def test_rejects_non_five_frame_overlap(self) -> None:
+        with self.assertRaisesRegex(ValueError, "must start exactly 0.208s"):
             builder.normalize_shots(
                 [
                     {"id": "S01", "end": "00:06.500", "prompt": PROMPT},
@@ -117,7 +117,7 @@ class SingleWorkflowTests(unittest.TestCase):
         shots = builder.normalize_shots(
             [
                 {"id": "S01", "end": "00:06.500", "prompt": PROMPT, "image_ids": [], "audio_ids": []},
-                {"id": "S02", "start": "00:06.083", "end": "00:12.000", "prompt": PROMPT, "image_ids": [], "audio_ids": []},
+                {"id": "S02", "start": "00:06.375", "end": "00:12.000", "prompt": PROMPT, "image_ids": [], "audio_ids": []},
             ],
             fps=24, all_image_ids=[], all_audio_ids=[], target_frames=288,
         )
@@ -128,8 +128,8 @@ class SingleWorkflowTests(unittest.TestCase):
         segments = timeline["segmentConfig"]["segments"]
         self.assertEqual(timeline["segmentConfig"]["count"], 2)
         self.assertEqual([x["prompt"] for x in segments], [x["prompt"] for x in shots])
-        self.assertEqual([x["startFrame"] for x in segments], [0, 146])
-        self.assertEqual([x["endFrame"] for x in segments], [158, 304])
+        self.assertEqual([x["startFrame"] for x in segments], [0, 153])
+        self.assertEqual([x["endFrame"] for x in segments], [158, 294])
         self.assertEqual(timeline["selection"], {"start": 0.0, "duration": 12.0})
 
 if __name__ == "__main__":
