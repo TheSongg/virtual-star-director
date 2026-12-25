@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build independent per-shot ComfyUI MiniMax H3 workflows and ComfyUI edit handoff metadata.
+"""Build one ordered ComfyUI MiniMax H3 workflow containing every storyboard shot.
 
-The Skill defines storyboard timing and shared overlap references only. ComfyUI owns
-edit_start_frame, edit_frames, final frame count, trimming, and final assembly.
+The Skill exports one workflow JSON only. ComfyUI owns execution, scheduling,
+edit_start_frame, edit_frames, trimming, and final assembly.
 """
 from __future__ import annotations
 
@@ -248,10 +248,10 @@ def normalize_shots(raw_shots: Any, fps: int, all_image_ids: list[str],
     return result
 
 
-def build_single_shot_workflow(template_workflow: dict[str, Any], shot: dict[str, Any],
-                               images: list[dict[str, Any]],
-                               audios: list[dict[str, Any]], fps: int) -> dict[str, Any]:
-    """Create an independent H3 workflow for one shot, without native H3 overlap."""
+def build_full_workflow(template_workflow: dict[str, Any], shots: list[dict[str, Any]],
+                       images: list[dict[str, Any]], audios: list[dict[str, Any]],
+                       fps: int, audio_duration: float) -> dict[str, Any]:
+    """Create one workflow with every shot in the approved timeline order."""
     workflow = copy.deepcopy(template_workflow)
     planner = next((node for node in workflow.get("nodes", [])
                     if node.get("type") == "MiniMaxH3TimelinePlanner"), None)
@@ -260,38 +260,35 @@ def build_single_shot_workflow(template_workflow: dict[str, Any], shot: dict[str
     widgets = planner.get("widgets_values")
     if not isinstance(widgets, list) or len(widgets) < 4:
         raise ValueError("Planner node widgets_values does not match the expected mv.json layout.")
-
-    image_by_id = {asset["id"]: asset for asset in images}
-    audio_by_id = {asset["id"]: asset for asset in audios}
-    shot_images = [copy.deepcopy(image_by_id[key]) for key in shot["images"]]
-    shot_audios = []
-    for key in shot["audios"]:
-        asset = copy.deepcopy(audio_by_id[key])
-        asset["trimStart"] = float(asset.get("trimStart") or 0.0) + shot["startFrame"] / fps
-        asset["duration"] = shot["duration"]
-        shot_audios.append(asset)
-
+    segments = []
+    for shot in shots:
+        segments.append({
+            "images": list(shot["images"]),
+            "audios": list(shot["audios"]),
+            "prompt": shot["prompt"],
+            "startFrame": shot["startFrame"],
+            "endFrame": shot["endFrame"],
+        })
     timeline = json.loads(widgets[3])
     timeline["fps"] = fps
-    timeline["globalPrompt"] = shot["prompt"]
-    timeline["images"] = shot_images
-    timeline["audios"] = shot_audios
-    timeline["selection"] = {"start": 0.0, "duration": shot["duration"]}
+    timeline["globalPrompt"] = shots[0]["prompt"]
+    timeline["images"] = copy.deepcopy(images)
+    timeline["audios"] = copy.deepcopy(audios)
+    timeline["selection"] = {"start": 0.0, "duration": audio_duration}
     timeline["segmentConfig"] = {
         **(timeline.get("segmentConfig") or {}),
-        "count": 0,
+        "count": len(segments),
         "mode": "timeline",
         "activeIndex": 0,
-        "segments": [],
+        "segments": segments,
     }
-    widgets[2] = shot["duration"]
+    widgets[2] = audio_duration
     widgets[3] = json.dumps(timeline, ensure_ascii=False, separators=(",", ":"))
     planner["widgets_values"] = widgets
     named = planner.setdefault("widgets_values_named", {})
-    named["generation_seconds"] = shot["duration"]
+    named["generation_seconds"] = audio_duration
     named["timeline_data"] = widgets[3]
     return workflow
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build a ComfyUI H3 workflow and per-shot project documents.")
@@ -357,56 +354,20 @@ def main() -> int:
     shot_dir = project_dir / "shots"
     shot_dir.mkdir(parents=True, exist_ok=True)
 
-    comfyui_handoff = {
-        "owner": "ComfyUI",
-        "controller": "ComfyUI-H3-LongVideo / H3LVUnified",
-        "fps": FPS_DEFAULT,
-        "shared_overlap_seconds": OVERLAP_SECONDS,
-        "shared_overlap_reference_frames": OVERLAP_FRAMES,
-        "edit_start_frame": None,
-        "edit_frames": None,
-        "final_output_frames": None,
-        "trim_and_assembly_policy": "ComfyUI-controlled",
-        "note": (
-            "The Skill provides generation windows and shared overlap references only. "
-            "ComfyUI determines edit_start_frame, edit_frames, retained clip ranges, final "
-            "frame count, trimming, and final assembly. Null fields are intentionally unset."
-        ),
-        "shots": [
-            {
-                "id": shot["id"],
-                "source_start_frame": shot["startFrame"],
-                "source_end_frame_exclusive": shot["endFrame"],
-                "generated_frames": shot["generated_frames"],
-                "incoming_shared_overlap_frames": shot["incoming_shared_overlap_frames"],
-                "outgoing_shared_overlap_frames": shot["outgoing_shared_overlap_frames"],
-            }
-            for shot in shots
-        ],
-    }
-    (project_dir / "comfyui_handoff.json").write_text(
-        json.dumps(comfyui_handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (project_dir / "project_manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    workflows_dir = project_dir / "workflows"
-    workflows_dir.mkdir(parents=True, exist_ok=True)
-    generated_workflows = []
-    for shot in shots:
-        shot_workflow = build_single_shot_workflow(workflow, shot, images, audios, fps)
-        workflow_path = workflows_dir / f"{shot['id']}.json"
-        workflow_path.write_text(
-            json.dumps(shot_workflow, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        generated_workflows.append(shot_workflow)
-
+    full_workflow = build_full_workflow(workflow, shots, images, audios, fps, seconds(audio_duration))
     (project_dir / "workflow.json").write_text(
-        json.dumps(generated_workflows[0], ensure_ascii=False, indent=2) + "\n",
+        json.dumps(full_workflow, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-
+    (project_dir / "README.md").write_text(
+        "# " + project_name + "\n\n"
+        + f"- Shots: {len(shots)}\n"
+        + f"- Frame rate: {fps} fps (fixed)\n"
+        + f"- Adjacent-shot shared overlap reference: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)\n"
+        + "- Workflow: workflow.json (all shots in original storyboard order)\n\n"
+        + "ComfyUI is responsible for executing this workflow and controlling final edit ranges, trimming, and assembly. The Skill only exports the workflow JSON.\n",
+        encoding="utf-8",
+    )
     for shot in shots:
         start = shot["startFrame"] / fps
         end = shot["endFrame"] / fps
@@ -461,17 +422,15 @@ def main() -> int:
         f"- Frame rate: {fps} fps (fixed)",
         f"- Adjacent-shot shared overlap reference: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)",
         "- Final edit ranges, trim counts, retained frames, and final assembly: controlled by ComfyUI.",
-        "- ComfyUI handoff: comfyui_handoff.json",
         f"- Generated source coverage: {generated_output_frames / fps:.3f}s",
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
-        "- First-shot workflow shortcut: workflow.json",
-        "- Independent workflows: workflows/",
+        "- One combined workflow: workflow.json (all shots, original order)",
         "- Shot documents: shots/",
         "",
         "The Skill does not generate a trim plan or perform final merging. Use the ComfyUI H3 Long Video / H3LVUnified project controller to set edit_start_frame and edit_frames, trim each generated take, and assemble the final video at 24 fps.",
         "",
-        "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in project_manifest.json.",
+        "All referenced media files must exist under the ComfyUI input directory at the relative paths recorded in the input manifest.",
         "",
     ]
     (project_dir / "README.md").write_text("\n".join(summary), encoding="utf-8")
