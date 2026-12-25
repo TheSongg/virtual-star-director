@@ -351,9 +351,6 @@ def main() -> int:
             raise FileExistsError(f"Project folder already exists: {project_dir}. Use --force to replace it.")
         shutil.rmtree(project_dir)
 
-    shot_dir = project_dir / "shots"
-    shot_dir.mkdir(parents=True, exist_ok=True)
-
     full_workflow = build_full_workflow(workflow, shots, images, audios, fps, seconds(audio_duration))
     (project_dir / "workflow.json").write_text(
         json.dumps(full_workflow, ensure_ascii=False, indent=2) + "\n",
@@ -371,7 +368,6 @@ def main() -> int:
         f"- Images: {len(images)}",
         f"- Audios: {len(audios)}",
         "- One combined workflow: workflow.json (all shots, original order)",
-        "- Shot documents: shots/",
         "",
         "The Skill does not generate a trim plan or perform final merging. Use the ComfyUI H3 Long Video / H3LVUnified project controller to set edit_start_frame and edit_frames, trim each generated take, and assemble the final video at 24 fps.",
         "",
@@ -381,7 +377,6 @@ def main() -> int:
     (project_dir / "README.md").write_text("\n".join(summary), encoding="utf-8")
     print(f"Created project: {project_dir}")
     print(f"Workflow: {project_dir / 'workflow.json'}")
-    print(f"Shot documents: {len(shots)}")
     print(f"Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)")
     print(f"Generated source coverage: {generated_output_frames / fps:.3f}s")
     print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
