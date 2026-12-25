@@ -175,9 +175,9 @@ description: 虚拟明星音乐视频导演。激活后先让用户选择“世�
 - **严禁**走动、迈步、走近/走远、横向移动、换位、坐下/起身、转身、舞蹈、明显前倾/后仰、身体大幅摆动或与场景发生需要移动位置的互动。
 - 只允许轻微情绪动作：呼吸起伏、自然眨眼、眼神缓慢移动、眉毛和眼睑细微变化、嘴唇/下颌自然演唱、轻微点头或小角度转头、短暂闭眼、手指轻动、手掌小幅收放。手部动作不得带动肩膀或躯干产生明显位移。
 - 每镜的动作设计必须从“情绪变化”出发，而不是为了制造动作。可以通过微动作的组合、持续时间和强度变化形成表演递进，但不得扩大为全身动作。
-- 摄影机可通过切换中景、近景、特写或极缓慢推近来制造视觉变化；不得通过人物走位制造镜头变化。避免跨镜头人物位置跳变。
-- 视频提示词必须加入明确的英文限制：`The singer remains anchored to the exact same spot and maintains the same seated or standing pose throughout. No walking, no steps, no position change, no body translation, no standing up, no sitting down, no turning away, and no large gestures. Only subtle emotion-driven facial, breathing, eye, head, and minimal finger movements are allowed.`
-- 交付自查时逐镜核验人物空间位置、基本姿态和动作幅度；任何走动或明显位移都必须删除并重写。
+- 摄影机必须全程保持同一近景构图和同一机位/角度，不得切镜或改变景别；仅允许固定机位，或极其缓慢且幅度很小的推近。禁止拉远、扩大画面、切换中景/远景/特写、插入空镜或细节镜头。
+- 视频提示词必须加入明确的英文限制：`Maintain one uninterrupted close-up throughout the entire performance. Keep the camera continuously focused on the singer's face with identical close-up framing. Never cut, switch angles, change camera positions, or transition to another shot. No medium shots, wide shots, long shots, insert shots, or environmental cutaways. The singer's face must remain the dominant visual subject at all times. Keep the camera locked; at most allow an extremely slow, subtle push-in. Never pull back or widen the framing. The singer remains anchored to the exact same spot and maintains the same seated or standing pose throughout. No walking, no steps, no position change, no body translation, no standing up, no sitting down, no turning away, and no large gestures. Only subtle emotion-driven facial, breathing, eye, head, and minimal finger movements are allowed.`
+- 交付自查时逐镜核验人物空间位置、基本姿态和动作幅度；同时检查全片是否始终为同一连续近景、同一机位和同一角度，任何切镜、景别变化、插入镜头、拉远或明显位移都必须删除并重写。
 
 ### 可选场景：独自深情演唱（单图图生视频）
 
@@ -364,7 +364,7 @@ MV 必须是一部有因果关系的微型电影，而不是歌词插画集、�
 - 以真实演唱行为为主：自然口型、呼吸换气、喉部/下颌细微运动、眼神焦点变化和符合节奏的身体律动。演唱镜头“是否演唱”通常为“是”；纯音乐间奏、呼吸停顿或无演唱表演镜头标为“否”，嘴部状态必须对应。
 - 人物动作以自然、有感染力为原则，可有缓慢走近、轻微转身、调整站姿、手势表达、触碰麦克风/胸口等；不强制舞蹈，不为镜头数量而安排无意义走动。
 - 可选择适合歌曲的表演空间：简约暗色摄影棚、窗边自然光、空旷室内、安静户外、极简舞台、排练空间或带少量观众的亲密现场。场景应烘托歌手，不得喧宾夺主。
-- 镜头围绕演唱者组织，灵活使用中景、近景、面部特写、手部/麦克风细节及少量环境镜头。S01 仍必须中景或近景；避免长时间重复同一景别、角度和运镜。
+- **全程单一近景硬规则**：深情演唱模式从 S01 到最后一镜必须始终保持同一连续近景构图，画面持续以歌手面部为主体；严禁切镜、切换机位/角度、改变拍摄位置、改变景别、插入手部/麦克风特写或环境镜头，也不得切换到中景、全景或远景。不同分镜只用于时间轴和情绪段落标记，不代表画面剪辑。摄影机保持固定；如确有必要，只允许极其缓慢、幅度很小的推近，禁止拉远、变焦拉开或扩大取景范围。情绪变化只能通过面部微表情、眼神、呼吸、自然口型和极轻微头部动作呈现。
 - 灯光与色彩可以随情绪渐变，例如从柔和、克制到更有张力，再回到温暖或安静；变化必须连贯且有音乐/情绪依据，不使用无意义频闪或随机换色。
 - 不要自动加入舞者、乐队、观众、剧情角色、道具或字幕；只有当它们确实有助于演唱表达且用户接受时才加入。
 - 用户只提供一张图片时，可以启用“独自深情演唱（单图图生视频）”轻量方案，遵循该场景的姿势稳定和微动作规则；这只是深情演唱模式的一种制作方式，不代表完整模式只能使用单图或固定机位。
