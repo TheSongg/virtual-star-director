@@ -121,7 +121,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 ### ComfyUI 最终裁帧与合并
 
-将唯一的 `workflow.json` 导入 ComfyUI，执行完整时间轴后，使用 ComfyUI 的 H3 Long Video / `H3LVUnified` 项目控制器完成最终编辑和合并。控制器负责设置或计算 `edit_start_frame`、`edit_frames`，决定每段视频的保留范围、实际裁帧数量和最终输出帧数，并完成拼接与原曲音频合成。Skill 不生成 `merge_plan.json`，不提供独立 FFmpeg 合并脚本，也不把 12 帧共享区间当作固定删除数量。
+将唯一的 `workflow.json` 导入 ComfyUI，执行完整时间轴后，使用 ComfyUI 的 H3 Long Video / `H3LVUnified` 项目控制器完成最终编辑和合并。控制器负责设置或计算 `edit_start_frame`、`edit_frames`，决定每段视频的保留范围、实际裁帧数量和最终输出帧数，并完成拼接与原曲音频合成。Skill 不生成 `merge_plan.json`，不提供独立 FFmpeg 合并脚本，也不把 5 帧共享区间当作固定删除数量。
 
 ComfyUI 项目控制器：[ComfyUI-H3-LongVideo](https://github.com/Zzz1phyrf/ComfyUI-H3-LongVideo)。最终合并前需在 ComfyUI 预览并检查相邻分镜接缝。
 
