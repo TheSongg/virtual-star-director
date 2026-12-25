@@ -14,7 +14,7 @@
 
 - 每个生成分镜 **4–15 秒（含重叠区）**，相邻分镜必须重叠 **0.5 秒 / 12 帧**。
 - 全项目帧率固定 **24 FPS**；相邻分镜共享 0.5 秒 / 12 帧源时间区间。
-- H3 原生 continuation 不支持任意 12 帧 overlap，因此每镜独立生成一个 ComfyUI workflow。**最终裁帧数量、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器决定**，Skill 不生成裁帧计划或运行独立合并脚本。H3 生成长度按 `5 + 17*n` 帧对齐。
+- H3 原生 continuation 不支持任意 12 帧 overlap，因此使用 TimelineDirector 的分镜时间轴组织全部分镜。**Skill 只输出一个包含全部分镜的 `workflow.json`，不拆分逐镜 workflow，也不参与 ComfyUI 执行。最终裁帧数量、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器决定**。H3 生成长度按 `5 + 17*n` 帧对齐。
 - 首镜 S01 必须是中景或近景，不得以远景、空镜开场。
 - 每镜标注“是否演唱：是/否”；演唱镜头匹配歌词和口型。
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
@@ -92,11 +92,11 @@ Skill 内置两个独立工作流模板，均使用 **1088 × 1920** 分辨率�
 
 ### 长视频与显存限制
 
-自动打包器为每个分镜导出独立 H3 workflow，不会把整首歌曲放进同一个长时间轴。长歌曲会产生多个逐镜 workflow，逐镜生成后由 ComfyUI H3 Long Video / H3LVUnified 控制器统一编辑和合并。每个单镜仍受 GPU 显存、模型、分辨率和采样参数影响；应先在目标机器上验证单镜 workflow 的显存占用。
+自动打包器将整首歌曲的所有分镜写入**一个** ComfyUI workflow 的 TimelineDirector 时间轴，不导出逐镜 JSON 或多个 workflow 批次。所有分镜按批准的 S01、S02……顺序写入 `segmentConfig.segments`，保留各自的提示词、素材引用和绝对源时间帧范围。Skill 不改变模板节点依赖或执行顺序，也不提交、启动、监控或调度 ComfyUI 任务。
 
-H3 片段长度必须符合 `5 + 17*n` 帧网格；在 4–15 秒范围内可用长度为 107–345 帧（约 4.458–14.375 秒）。打包器会向上对齐请求时长，并确保生成窗口覆盖确认的歌曲总时长；它不计算最终裁帧数。最终 `edit_start_frame`、`edit_frames`、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器负责。打包器只导出 workflow，不会自动排队或启动 ComfyUI 生成任务。独立生成的重叠区只保证时间/动作描述对应，不保证两次生成的像素逐帧一致；最终剪辑前必须在 ComfyUI 中检查接缝。当前打包器不会自动提取上一镜末帧作为下一镜参考。
+单镜仍受 GPU 显存、模型、分辨率和采样参数影响；整条 workflow 的显存占用必须在目标机器上实测，不能保证任意长度歌曲都能一次生成。H3 片段长度必须符合 `5 + 17*n` 帧网格；在 4–15 秒范围内可用长度为 107–345 帧（约 4.458–14.375 秒）。打包器会向上对齐请求时长，并确保生成窗口覆盖确认的歌曲总时长；它不计算最终裁帧数。最终 `edit_start_frame`、`edit_frames`、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器负责。共享重叠区只保证时间/动作描述对应，不保证独立采样结果像素逐帧一致；最终剪辑前必须在 ComfyUI 中检查接缝。
 
-### 自动打包逐镜 ComfyUI workflow
+### 自动生成单一 ComfyUI workflow
 
 准备项目清单，参考 `skills/virtual-star-director/assets/workflow_project_manifest.example.json`。在仓库根目录执行：
 
@@ -117,11 +117,11 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
-脚本会生成独立项目目录，包含每镜独立的 `workflows/Sxx.json`、首镜快捷入口 `workflow.json`、项目清单、逐镜文档和 `comfyui_handoff.json`。时间码必须按 24 FPS 帧边界填写；相邻分镜生成窗口严格共享 12 帧（0.5 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段，并校验共享时间区间、镜头时长和素材数量。`comfyui_handoff.json` 只记录帧率与共享重叠参考，不包含实际裁帧数量。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
+脚本只生成一个 `workflow.json`，其中包含全部分镜的 TimelineDirector segment 配置，分镜顺序与输入清单一致。项目目录另外包含 README 和逐镜 Markdown 说明，不会额外导出 `workflows/Sxx.json`、`project_manifest.json` 或 `comfyui_handoff.json`。相邻分镜生成窗口严格共享 12 帧（0.5 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
 
 ### ComfyUI 最终裁帧与合并
 
-将逐镜 workflow 导入 ComfyUI 并生成片段后，使用 ComfyUI 的 H3 Long Video / `H3LVUnified` 项目控制器完成最终编辑和合并。控制器负责设置或计算 `edit_start_frame`、`edit_frames`，决定每段视频的保留范围、实际裁帧数量和最终输出帧数，并完成拼接与原曲音频合成。Skill 不生成 `merge_plan.json`，不提供独立 FFmpeg 合并脚本，也不把 12 帧共享区间当作固定删除数量。
+将唯一的 `workflow.json` 导入 ComfyUI，执行完整时间轴后，使用 ComfyUI 的 H3 Long Video / `H3LVUnified` 项目控制器完成最终编辑和合并。控制器负责设置或计算 `edit_start_frame`、`edit_frames`，决定每段视频的保留范围、实际裁帧数量和最终输出帧数，并完成拼接与原曲音频合成。Skill 不生成 `merge_plan.json`，不提供独立 FFmpeg 合并脚本，也不把 12 帧共享区间当作固定删除数量。
 
 ComfyUI 项目控制器：[ComfyUI-H3-LongVideo](https://github.com/Zzz1phyrf/ComfyUI-H3-LongVideo)。最终合并前需在 ComfyUI 预览并检查相邻分镜接缝。
 
@@ -131,7 +131,7 @@ ComfyUI 项目控制器：[ComfyUI-H3-LongVideo](https://github.com/Zzz1phyrf/Co
 python -m unittest discover -s skills/virtual-star-director/scripts -p 'test_*.py' -v
 ```
 
-测试覆盖 H3 帧数对齐、相邻镜头 12 帧共享区间、错误重叠拒绝、提示词占位符替换、ComfyUI 裁帧职责边界和单镜无重叠边界。
+测试覆盖 H3 帧数对齐、相邻镜头 12 帧共享区间、错误重叠拒绝、单一 workflow 的分镜顺序与完整性、提示词占位符替换及 ComfyUI 裁帧职责边界。
 
 ## 项目结构
 
