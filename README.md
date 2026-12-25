@@ -12,9 +12,9 @@
 
 ## 核心规则
 
-- 每个生成分镜 **4–15 秒（含重叠区）**，相邻分镜必须重叠 **0.5 秒 / 12 帧**。
-- 全项目帧率固定 **24 FPS**；相邻分镜共享 0.5 秒 / 12 帧源时间区间。
-- H3 原生 continuation 不支持任意 12 帧 overlap，因此使用 TimelineDirector 的分镜时间轴组织全部分镜。**Skill 只输出一个包含全部分镜的 `workflow.json`，不拆分逐镜 workflow，也不参与 ComfyUI 执行。最终裁帧数量、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器决定**。H3 生成长度按 `5 + 17*n` 帧对齐。
+- 每个生成分镜 **4–15 秒（含重叠区）**，相邻分镜必须重叠 **5 帧（24 FPS 下约 0.2083 秒）**。
+- 全项目帧率固定 **24 FPS**；相邻分镜共享 5 帧（24 FPS 下约 0.2083 秒）源时间区间。
+- H3 原生 continuation 不支持任意帧数 overlap，因此使用 TimelineDirector 的分镜时间轴组织全部分镜。**Skill 只输出一个包含全部分镜的 `workflow.json`，不拆分逐镜 workflow，也不参与 ComfyUI 执行。最终裁帧数量、每段保留范围和成片合并由 ComfyUI H3 Long Video / H3LVUnified 控制器决定**。H3 生成长度按 `5 + 17*n` 帧对齐。
 - 首镜 S01 必须是中景或近景，不得以远景、空镜开场。
 - 每镜标注“是否演唱：是/否”；演唱镜头匹配歌词和口型。
 - 人物表演应有目的和变化，避免重复僵硬姿势；深情演唱模式遵循固定位置与小幅动作规则。
@@ -117,7 +117,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
-脚本只生成一个 `workflow.json`，其中包含全部分镜的 TimelineDirector segment 配置，分镜顺序与输入清单一致。项目目录只包含 README 和这一个 workflow JSON，不会额外导出 `workflows/Sxx.json`、`project_manifest.json` 或 `comfyui_handoff.json`。相邻分镜生成窗口严格共享 12 帧（0.5 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
+脚本只生成一个 `workflow.json`，其中包含全部分镜的 TimelineDirector segment 配置，分镜顺序与输入清单一致。项目目录只包含 README 和这一个 workflow JSON，不会额外导出 `workflows/Sxx.json`、`project_manifest.json` 或 `comfyui_handoff.json`。相邻分镜生成窗口严格共享 5 帧（约 0.2083 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
 
 ### ComfyUI 最终裁帧与合并
 
@@ -131,7 +131,7 @@ ComfyUI 项目控制器：[ComfyUI-H3-LongVideo](https://github.com/Zzz1phyrf/Co
 python -m unittest discover -s skills/virtual-star-director/scripts -p 'test_*.py' -v
 ```
 
-测试覆盖 H3 帧数对齐、相邻镜头 12 帧共享区间、错误重叠拒绝、单一 workflow 的分镜顺序与完整性、提示词占位符替换及 ComfyUI 裁帧职责边界。
+测试覆盖 H3 帧数对齐、相邻镜头 5 帧 H3 对齐共享区间、错误重叠拒绝、单一 workflow 的分镜顺序与完整性、提示词占位符替换及 ComfyUI 裁帧职责边界。
 
 ## 项目结构
 
