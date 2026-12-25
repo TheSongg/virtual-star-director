@@ -117,7 +117,7 @@ python skills/virtual-star-director/scripts/build_h3_workflow.py \
 
 也可以通过 `--template /path/to/custom.json` 指定自定义工作流模板。
 
-脚本只生成一个 `workflow.json`，其中包含全部分镜的 TimelineDirector segment 配置，分镜顺序与输入清单一致。项目目录另外包含 README 和逐镜 Markdown 说明，不会额外导出 `workflows/Sxx.json`、`project_manifest.json` 或 `comfyui_handoff.json`。相邻分镜生成窗口严格共享 12 帧（0.5 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
+脚本只生成一个 `workflow.json`，其中包含全部分镜的 TimelineDirector segment 配置，分镜顺序与输入清单一致。项目目录只包含 README 和这一个 workflow JSON，不会额外导出 `workflows/Sxx.json`、`project_manifest.json` 或 `comfyui_handoff.json`。相邻分镜生成窗口严格共享 12 帧（0.5 秒），脚本按 H3 的 `5 + 17*n` 帧规则向上对齐每个生成片段。素材路径必须是 ComfyUI `input/` 下已存在文件的相对路径，并使用 TimelineDirector 素材库中的准确 ID；默认不覆盖已有项目，需覆盖时显式添加 `--force`。每条完整提示词必须且只能包含一次 `{{OVERLAP_HANDLE_INSTRUCTION}}`；打包器会在 H3 帧数对齐后自动替换为该镜头准确的共享源时间码与帧范围，不生成裁帧命令。
 
 ### ComfyUI 最终裁帧与合并
 
