@@ -3,6 +3,7 @@
 """Unit tests for fixed-24-FPS H3 overlap planning."""
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -92,6 +93,44 @@ class OverlapPlanningTests(unittest.TestCase):
         self.assertIn("no outgoing shared handle", shot["prompt"])
         self.assertIn("ComfyUI controls the final retained end", shot["prompt"])
 
+
+class SingleWorkflowTests(unittest.TestCase):
+    def _template(self):
+        timeline = {
+            "fps": 24,
+            "globalPrompt": "",
+            "selection": {"start": 0, "duration": 1},
+            "images": [],
+            "audios": [],
+            "segmentConfig": {"count": 0, "mode": "timeline", "activeIndex": 0, "segments": []},
+        }
+        return {
+            "nodes": [{
+                "id": 7,
+                "type": "MiniMaxH3TimelinePlanner",
+                "widgets_values": [1088, 1920, 1.0, json.dumps(timeline)],
+                "widgets_values_named": {},
+            }]
+        }
+
+    def test_one_workflow_contains_all_shots_in_original_order(self):
+        shots = builder.normalize_shots(
+            [
+                {"id": "S01", "end": "00:06.500", "prompt": PROMPT, "image_ids": [], "audio_ids": []},
+                {"id": "S02", "start": "00:06.083", "end": "00:12.000", "prompt": PROMPT, "image_ids": [], "audio_ids": []},
+            ],
+            fps=24, all_image_ids=[], all_audio_ids=[], target_frames=288,
+        )
+        workflow = builder.build_full_workflow(self._template(), shots, [], [], 24, 12.0)
+        planner_nodes = [n for n in workflow["nodes"] if n["type"] == "MiniMaxH3TimelinePlanner"]
+        self.assertEqual(len(planner_nodes), 1)
+        timeline = json.loads(planner_nodes[0]["widgets_values"][3])
+        segments = timeline["segmentConfig"]["segments"]
+        self.assertEqual(timeline["segmentConfig"]["count"], 2)
+        self.assertEqual([x["prompt"] for x in segments], [x["prompt"] for x in shots])
+        self.assertEqual([x["startFrame"] for x in segments], [0, 146])
+        self.assertEqual([x["endFrame"] for x in segments], [158, 304])
+        self.assertEqual(timeline["selection"], {"start": 0.0, "duration": 12.0})
 
 if __name__ == "__main__":
     unittest.main()
