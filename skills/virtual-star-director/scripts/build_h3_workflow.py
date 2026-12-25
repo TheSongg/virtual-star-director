@@ -359,61 +359,6 @@ def main() -> int:
         json.dumps(full_workflow, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    (project_dir / "README.md").write_text(
-        "# " + project_name + "\n\n"
-        + f"- Shots: {len(shots)}\n"
-        + f"- Frame rate: {fps} fps (fixed)\n"
-        + f"- Adjacent-shot shared overlap reference: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)\n"
-        + "- Workflow: workflow.json (all shots in original storyboard order)\n\n"
-        + "ComfyUI is responsible for executing this workflow and controlling final edit ranges, trimming, and assembly. The Skill only exports the workflow JSON.\n",
-        encoding="utf-8",
-    )
-    for shot in shots:
-        start = shot["startFrame"] / fps
-        end = shot["endFrame"] / fps
-        duration = shot["duration"]
-        image_by_id = {asset["id"]: asset for asset in images}
-        audio_by_id = {asset["id"]: asset for asset in audios}
-        image_map = [
-            f"- <Picture {i}>: {asset_id} ({image_by_id[asset_id].get('name') or image_by_id[asset_id]['file']})"
-            for i, asset_id in enumerate(shot["images"], start=1)
-        ]
-        audio_map = [
-            f"- <Audio {i}>: {asset_id} ({audio_by_id[asset_id].get('name') or audio_by_id[asset_id]['file']})"
-            for i, asset_id in enumerate(shot["audios"], start=1)
-        ]
-        metadata_sections = []
-        for key, value in shot["metadata"].items():
-            heading = str(key).replace("_", " ").strip().title()
-            body = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
-            metadata_sections.append(f"## {heading}\n\n{body}\n")
-        metadata_text = ("\n".join(metadata_sections) + "\n") if metadata_sections else ""
-        doc = (
-            f"# {shot['id']}\n\n"
-            f"- Source audio start: {start:.3f}s (frame {shot['startFrame']})\n"
-            f"- Generated clip end: {end:.3f}s (exclusive, source frame {shot['endFrame']})\n"
-            f"- H3-aligned generated duration: {duration:.3f}s ({shot['generated_frames']} frames)\n"
-            f"- Incoming shared overlap reference: {shot['incoming_shared_overlap_frames']} frames"
-            + (f" ({frame_timecode(shot['incoming_overlap_start_frame'], fps)}–{frame_timecode(shot['incoming_overlap_end_frame'], fps)}, "
-               f"source frames [{shot['incoming_overlap_start_frame']}, {shot['incoming_overlap_end_frame']})"
-               if shot["incoming_overlap_start_frame"] is not None else " (none; first clip)")
-            + "\n"
-            + f"- Outgoing shared overlap reference: {shot['outgoing_shared_overlap_frames']} frames"
-            + (f" ({frame_timecode(shot['outgoing_overlap_start_frame'], fps)}–{frame_timecode(shot['outgoing_overlap_end_frame'], fps)}, "
-               f"source frames [{shot['outgoing_overlap_start_frame']}, {shot['outgoing_overlap_end_frame']})"
-               if shot["outgoing_overlap_start_frame"] is not None else " (none; last clip)")
-            + "\n"
-            + "- Final edit range and trim count: controlled by ComfyUI; not specified by this Skill.\n"
-            + f"- Workflow: workflows/{shot['id']}.json\n\n"
-            "## Image reference mapping\n\n"
-            f"{chr(10).join(image_map) if image_map else '- None'}\n\n"
-            "## Audio reference mapping\n\n"
-            f"{chr(10).join(audio_map) if audio_map else '- None'}\n\n"
-            f"{metadata_text}"
-            "## Final video-generation prompt\n\n"
-            f"{shot['prompt']}\n"
-        )
-        (shot_dir / f"{shot['id']}.md").write_text(doc, encoding="utf-8")
 
     summary = [
         f"# {project_name}",
@@ -439,7 +384,6 @@ def main() -> int:
     print(f"Shot documents: {len(shots)}")
     print(f"Adjacent-shot overlap: {OVERLAP_SECONDS:.3f}s ({OVERLAP_FRAMES} frames)")
     print(f"Generated source coverage: {generated_output_frames / fps:.3f}s")
-    print(f"ComfyUI handoff: {project_dir / 'comfyui_handoff.json'}")
     print(f"Associated references per shot by default: {len(images)} image(s), {len(audios)} audio(s)")
     return 0
 
