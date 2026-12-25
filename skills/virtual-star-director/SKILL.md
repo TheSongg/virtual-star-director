@@ -482,32 +482,25 @@ After the storyboard and all final shot prompts have been reviewed and confirmed
 
 ### Required output structure
 
-Create one directory per music-video project:
+Create one directory per music-video project and export **exactly one ComfyUI workflow JSON**:
 
 ```text
 projects/
 └── <project-slug>/
     ├── README.md
-    ├── project_manifest.json
-    ├── comfyui_handoff.json
-    ├── workflow.json                 # S01 shortcut only
-    ├── workflows/
-    │   ├── S01.json
-    │   ├── S02.json
-    │   └── ...
+    ├── workflow.json
     └── shots/
         ├── S01.md
         ├── S02.md
         └── ...
 ```
 
-- Each `workflows/Sxx.json` is an independent ComfyUI workflow for exactly one shot. Its generation selection starts at zero; the source-audio offset is applied to the associated audio asset's `trimStart`.
-- `workflow.json` is only a convenience copy of `workflows/S01.json`, not a combined full-song workflow.
-- Each `shots/Sxx.md` records source-audio start, H3-aligned generated duration/frame count, incoming/outgoing shared-overlap ranges, workflow path, media mapping and approved prompt.
-- `project_manifest.json` records the project, source media and requested shot time ranges.
-- `comfyui_handoff.json` records the fixed frame rate and shared-overlap reference for handoff. It deliberately leaves `edit_start_frame`, `edit_frames` and final output frame count unset; it is informational metadata, not a ComfyUI workflow import file.
-- `build_h3_workflow.py` replaces the single `{{OVERLAP_HANDLE_INSTRUCTION}}` token in each prompt with exact shared source-time ranges and continuity requirements. It does not produce trim instructions.
-- No Skill-owned merge script or trim plan is exported.
+- `workflow.json` contains the complete ComfyUI graph for the entire approved storyboard. All shot segments are stored in the TimelineDirector planner's `segmentConfig.segments` array.
+- Segment entries remain in the exact approved storyboard order (S01, S02, ...), preserving their absolute `startFrame` and `endFrame` source-timeline positions.
+- Do not create per-shot workflow JSON files, workflow batches, or a second workflow file. The Skill does not submit, execute, schedule, monitor, or retry ComfyUI tasks.
+- `shots/Sxx.md` may document each shot's timing, shared-overlap range, media mapping, and approved prompt. These are Markdown documents, not workflow exports.
+- The manifest is an input to the builder and is not copied into the output project. Do not emit a separate handoff JSON.
+- ComfyUI owns execution and scheduling, as well as final edit decisions. Its H3 Long Video / `H3LVUnified` controller owns `edit_start_frame`, `edit_frames`, retained ranges, trimming, final frame count, concatenation, and audio mux.
 - Never overwrite an existing project folder unless the user explicitly requests replacement.
 
 ### Manifest and media association
@@ -522,16 +515,16 @@ Every shot's requested generation length is rounded **up** to a valid H3 frame c
 
 All `file` paths must be safe paths relative to ComfyUI's `input/` directory, and the corresponding files must already exist there. Do not invent upload IDs, filenames, dimensions, durations or paths. The builder references existing media; it does not move the original media.
 
-### Per-shot workflow mapping
+### Single-workflow timeline mapping
 
 1. Use `assets/templates/mv.json` by default, or `assets/templates/mv_low_vram.json` for low-VRAM mode. Local templates and custom node/model dependencies must be installed in ComfyUI.
-2. Each workflow contains only one approved shot and its selected image/audio references. The audio asset's `trimStart` is offset by the shot's absolute source-audio start time; its duration is the H3-aligned generated-window duration.
-3. Preserve the template's H3 sampler and Ref2VA six-section prompt structure. Do not alter the graph's model, LoRA, sampler, VAE or decode configuration.
-4. The prompt's incoming/outgoing overlap notes describe the shared source-time handle only. They must not instruct ComfyUI to delete a fixed number of frames.
-
+2. Build one workflow from the selected template. Keep one TimelineDirector planner and populate its `segmentConfig.segments` with every approved shot in the original storyboard order.
+3. Each segment stores its own prompt, selected image/audio IDs, and absolute source-timeline `startFrame` / `endFrame`. Keep the full source audio in the shared timeline media list; do not create per-shot workflow files or separate audio files.
+4. Preserve the template's graph dependencies and execution order, H3 sampler, Ref2VA prompt structure, models, LoRAs, VAE, and decode configuration. Only populate the planner timeline data.
+5. The prompt's incoming/outgoing overlap notes describe the shared source-time handle only. They must not instruct ComfyUI to delete a fixed number of frames.
 ### ComfyUI final edit and assembly
 
-1. Import/use the generated shot workflows in ComfyUI and render the approved takes at 24 FPS.
+1. Import the single generated `workflow.json` in ComfyUI. All approved shot segments are already included in storyboard order.
 2. Use the ComfyUI H3 Long Video / `H3LVUnified` project controller for the final edit. The controller owns `edit_start_frame`, `edit_frames`, the retained range of each clip, the final frame count, trimming, concatenation and audio mux.
 3. The ComfyUI controller may choose or adjust the retained frame ranges based on its segment timeline and seam review. Do not overwrite those values with a Skill-generated `12`-frame trim instruction.
 4. The original full-song audio must be placed on the final timeline once, continuously from 00:00. ComfyUI controls the final duration against the confirmed source-audio duration.
@@ -540,12 +533,12 @@ All `file` paths must be safe paths relative to ComfyUI's `input/` directory, an
 ### Mandatory validation before delivery
 
 - The manifest includes the confirmed `audio_duration` and fixed `fps: 24`.
-- There is exactly one independent workflow and one shot document per storyboard shot.
+- Exactly one workflow JSON is exported, and it contains all shot segments in their original storyboard order.
 - Every generated clip uses a valid H3 frame count and remains within the 4–15 second project limit.
 - S01 begins at source frame 0; every subsequent source start is exactly 12 frames before the previous generated window ends.
-- Every workflow contains only its own shot prompt and its own selected media references.
+- Every segment contains its approved prompt and selected media references within the single workflow.
 - The shared-overlap ranges are continuous and describe the same source-time interval in adjacent prompts.
 - No Skill output contains `trim_start_frames`, `trim_end_frames`, a fixed final `edit_frames` value, or an independent FFmpeg merge command.
 - All referenced media IDs exist, and all media paths are safe ComfyUI-input-relative paths.
-- The graph nodes, links, model choices, samplers and LoRAs remain unchanged from the selected template.
+- The template graph's node dependencies, execution order, model choices, samplers and LoRAs remain unchanged; only planner timeline data is populated.
 - Final retained ranges, trim counts, output frame count and video/audio assembly are checked and controlled by ComfyUI, not by the Skill.
